@@ -15,8 +15,12 @@ knowledge sources, conversations and learned answers are stored in the browser
 - **Create a bot** from a sentence or one of 9 templates; every field stays editable.
 - **Live editor** — Content, Appearance, Model, Knowledge, Learning, Deploy and
   Versions tabs beside a live preview that streams real replies.
-- **Knowledge base** — paste text or load TXT / MD / CSV / JSON / HTML; the text
-  is chunked and answers cite the source they came from.
+- **Knowledge base** — add text, files, links and image text. Files: TXT, MD,
+  CSV, JSON, HTML, **PDF** (text PDFs), **DOCX** and **EPUB** books — all read
+  in the browser. Links are fetched (through a public reader when a site blocks
+  the browser). Text from an image is read with the device TextDetector where
+  available, otherwise you type it. Everything is chunked, and answers cite the
+  source they came from.
 - **Continuous learning** — every input is logged: a matched question becomes an
   alias for its source, a missed question goes to the unanswered queue, a
   thumbs-up or a taught answer becomes a learned answer used before the sources,

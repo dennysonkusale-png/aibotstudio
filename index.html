@@ -275,7 +275,7 @@ pre.code{background:var(--surface-2);border:1px solid var(--line);border-radius:
    AI BOT STUDIO — single-file offline prototype
    No backend, no network calls. Everything is stored in this browser.
    ===================================================================== */
-var APP_VERSION = '0.4.0';
+var APP_VERSION = '0.5.0';
 var BUILD_STAMP = '27 Dec 2026';
 var LS_KEY = 'aibs_proto_v1';
 
@@ -361,7 +361,12 @@ function defaultState(){
 
 function save(){
   try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-  catch (e) { console.warn('Could not save to localStorage', e); }
+  catch (e) {
+    console.warn('Could not save to localStorage', e);
+    if (e && (e.name === 'QuotaExceededError' || e.code === 22) && typeof toast === 'function') {
+      toast('Browser storage is full — remove a large source or export a backup', 'bad');
+    }
+  }
 }
 function load(){
   var raw = null;
@@ -495,8 +500,12 @@ function chunkText(text){
 }
 function addKnowledgeSource(bot, title, text, type){
   var chunks = chunkText(text);
+  var truncated = false;
+  if (typeof MAX_CHUNKS_PER_SOURCE !== 'undefined' && chunks.length > MAX_CHUNKS_PER_SOURCE) {
+    chunks = chunks.slice(0, MAX_CHUNKS_PER_SOURCE); truncated = true;
+  }
   var src = { id: uid('src'), title: title || 'Untitled source', type: type || 'text', chunks: chunks,
-    chars: String(text || '').length, status: chunks.length ? 'ready' : 'empty', addedAt: Date.now() };
+    chars: String(text || '').length, status: chunks.length ? 'ready' : 'empty', addedAt: Date.now(), truncated: truncated };
   bot.knowledge.push(src);
   bot.updatedAt = Date.now();
   return src;
@@ -1467,44 +1476,8 @@ function restoreVersion(vid){
 }
 
 /* ------------------------- knowledge in studio ------------------------- */
-function openAddSourceModal(){
-  openModal('<div class="modal-head"><div><h2>Add knowledge source</h2><p class="muted small">Text is split into chunks and matched by keyword when the bot answers.</p></div>' +
-    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
-    '<div class="stack">' +
-      '<label class="fld">Title<input type="text" id="srcTitle" placeholder="e.g. Returns policy"></label>' +
-      '<label class="fld">Content<textarea id="srcText" rows="8" placeholder="Paste the text here…"></textarea></label>' +
-      '<div class="row wrap"><input type="file" id="srcFile" accept=".txt,.md,.csv,.json,.html" onchange="readSourceFile(this)">' +
-      '<span class="small muted">TXT, MD, CSV, JSON or HTML</span></div>' +
-      '<p class="small muted">PDF and DOCX extraction, URL crawling and embeddings need a server — they are not in this prototype.</p>' +
-      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
-      '<button class="btn primary" onclick="saveSourceModal()">Add source</button></div>' +
-    '</div>');
-}
-function readSourceFile(input){
-  var f = input.files && input.files[0];
-  if (!f) return;
-  var r = new FileReader();
-  r.onload = function(){
-    var t = document.getElementById('srcText');
-    if (t) t.value = String(r.result || '').slice(0, 20000);
-    var ti = document.getElementById('srcTitle');
-    if (ti && !ti.value) ti.value = f.name.replace(/\.[^.]+$/, '');
-    toast('Loaded ' + f.name);
-  };
-  r.onerror = function(){ toast('Could not read that file', 'bad'); };
-  r.readAsText(f);
-}
-function saveSourceModal(){
-  var bot = Studio.bot();
-  var title = (document.getElementById('srcTitle').value || '').trim() || 'Untitled source';
-  var text = (document.getElementById('srcText').value || '').trim();
-  if (!text) { toast('Add some content first', 'warn'); return; }
-  addKnowledgeSource(bot, title, text, 'text');
-  logActivity('Added source “' + title + '” to ' + bot.name, 'book');
-  save(); closeModal();
-  Studio.commit('add source', true);
-  toast('Source added — ' + bot.knowledge[bot.knowledge.length - 1].chunks.length + ' chunks');
-}
+function openAddSourceModal(){ openSourceModal('studio'); }
+
 function removeSource(sid){
   var bot = Studio.bot();
   bot.knowledge = bot.knowledge.filter(function(s){ return s.id !== sid; });
@@ -1922,7 +1895,7 @@ function viewKnowledge(v){
 
     (bot.knowledge.length ? bot.knowledge.map(function(s){
       return '<div class="card"><div class="card-head"><div><h2>' + esc(s.title) + '</h2>' +
-        '<span class="small muted">' + s.chunks.length + ' chunks · ' + s.chars + ' characters · added ' + timeAgo(s.addedAt) + '</span></div>' +
+        '<span class="small muted">' + s.chunks.length + ' chunks · ' + s.chars + ' characters · ' + (s.type || 'text') + ' · added ' + timeAgo(s.addedAt) + '</span></div>' +
         '<div class="row"><span class="tag ' + (s.status === 'ready' ? 'ok' : 'warn') + '">' + s.status + '</span>' +
         '<button class="btn sm danger" onclick="kbRemove(\'' + s.id + '\')">' + icon('trash', 13) + '</button></div></div>' +
         '<div class="stack">' + s.chunks.slice(0, 3).map(function(ch){
@@ -1930,32 +1903,10 @@ function viewKnowledge(v){
         }).join('') + (s.chunks.length > 3 ? '<p class="small muted">…and ' + (s.chunks.length - 3) + ' more chunks</p>' : '') + '</div></div>';
     }).join('') : '<div class="empty"><b>No sources for ' + esc(bot.name) + '</b>Add text or a file to give this bot something to answer from.</div>') +
 
-    '<div class="card" style="margin-top:14px"><h3>Not in this prototype</h3>' +
-      '<p class="small muted" style="margin-top:6px">PDF and DOCX extraction, website URL crawling, embeddings, vector search, permissions and reprocessing need a backend and a vector store. In this build, retrieval is keyword matching over the chunks above.</p></div>';
+    '<div class="card" style="margin-top:14px"><h3>What can be added</h3>' +
+      '<p class="small muted" style="margin-top:6px">Text, files (TXT, MD, CSV, JSON, HTML, PDF, DOCX, EPUB), page links and text from images. Each source is chunked and matched by keyword when the bot answers. Scanned PDFs and pictures need OCR, which this build does not include — type the text instead. Embeddings and vector search need a server.</p></div>';
 }
-function openKbAddModal(){
-  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
-  openModal('<div class="modal-head"><div><h2>Add source to ' + esc(bot.name) + '</h2><p class="muted small">Text is split into chunks and matched by keyword.</p></div>' +
-    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
-    '<div class="stack">' +
-      '<label class="fld">Title<input type="text" id="srcTitle" placeholder="e.g. Returns policy"></label>' +
-      '<label class="fld">Content<textarea id="srcText" rows="8" placeholder="Paste the text here…"></textarea></label>' +
-      '<div class="row wrap"><input type="file" id="srcFile" accept=".txt,.md,.csv,.json,.html" onchange="readSourceFile(this)">' +
-      '<span class="small muted">TXT, MD, CSV, JSON or HTML</span></div>' +
-      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
-      '<button class="btn primary" onclick="kbSaveModal()">Add source</button></div>' +
-    '</div>');
-}
-function kbSaveModal(){
-  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
-  var title = (document.getElementById('srcTitle').value || '').trim() || 'Untitled source';
-  var text = (document.getElementById('srcText').value || '').trim();
-  if (!text) { toast('Add some content first', 'warn'); return; }
-  addKnowledgeSource(bot, title, text, 'text');
-  logActivity('Added source “' + title + '” to ' + bot.name, 'book');
-  save(); closeModal(); render();
-  toast('Source added — ' + bot.knowledge[bot.knowledge.length - 1].chunks.length + ' chunks');
-}
+function openKbAddModal(){ openSourceModal('kb'); }
 function kbRemove(sid){
   var bot = state.bots.find(function(b){ return b.id === kbBotId; });
   bot.knowledge = bot.knowledge.filter(function(s){ return s.id !== sid; });
@@ -2685,7 +2636,15 @@ function widgetConfig(bot, extra){
     desc: bot.description,
     suggestions: (bot.suggestions || []).slice(0, 4),
     theme: { a: bot.theme.accent, a2: bot.theme.accent2, r: bot.theme.radius, bg: bot.theme.bg },
-    knowledge: (bot.knowledge || []).map(function(s){ return { title: s.title, chunks: s.chunks }; }),
+    knowledge: (function(){
+      var out = [], total = 0, cap = (extra && extra.maxKnowledge) || 60000;
+      (bot.knowledge || []).forEach(function(s){
+        var cs = [];
+        (s.chunks || []).forEach(function(c){ if (total + c.length <= cap) { cs.push(c); total += c.length; } });
+        if (cs.length) out.push({ title: s.title, chunks: cs });
+      });
+      return out;
+    })(),
     tts: !!bot.tts,
     learned: ((bot.learning && bot.learning.learned) || []).map(function(l){
       return { q: l.q, a: l.a, title: l.title, tokens: l.tokens };
@@ -2748,7 +2707,7 @@ function buildTestPage(bot){
 }
 
 function buildBookmarklet(bot){
-  var code = '(' + absWidgetMain.toString() + ')(' + jsonForScript(widgetConfig(bot)) + ');';
+  var code = '(' + absWidgetMain.toString() + ')(' + jsonForScript(widgetConfig(bot, { maxKnowledge: 12000 })) + ');';
   return 'javascript:' + encodeURIComponent(code);
 }
 
@@ -2935,6 +2894,446 @@ function openDeployPreview(kind){
   var w = window.open(url, '_blank');
   if (!w) toast('The browser blocked the new tab — use Download instead', 'warn');
   setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+/* =====================================================================
+   KNOWLEDGE INGESTION — books, PDFs, images, text and links.
+   Everything runs in the browser: no server, no library.
+   ===================================================================== */
+var MAX_SRC_CHARS = 400000;
+var MAX_CHUNKS_PER_SOURCE = 1500;
+
+var srcMode = 'studio';
+var srcDraft = { tab: 'text', title: '', text: '', url: '', imgText: '', imgPrev: '', status: '', files: [] };
+
+function openSourceModal(mode){
+  srcMode = mode || 'studio';
+  srcDraft = { tab: 'text', title: '', text: '', url: '', imgText: '', imgPrev: '', status: '', files: [] };
+  renderSourceModal();
+}
+
+function srcSetStatus(msg){
+  srcDraft.status = msg || '';
+  var el = document.getElementById('srcStatus');
+  if (el) el.textContent = msg || '';
+}
+
+function setSrcTab(t){ srcDraft.tab = t; renderSourceModal(); }
+
+function srcBot(){
+  return srcMode === 'studio' ? Studio.bot() : state.bots.find(function(b){ return b.id === kbBotId; });
+}
+
+function renderSourceModal(){
+  var bot = srcBot();
+  var t = srcDraft.tab;
+  var tabs = [['text', 'Text'], ['file', 'File or book'], ['link', 'Link'], ['image', 'Image']].map(function(x){
+    return '<button class="' + (t === x[0] ? 'on' : '') + '" onclick="setSrcTab(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('');
+
+  var body = '';
+  if (t === 'text') {
+    body = '<label class="fld">Title<input id="srcTitle" type="text" value="' + esc(srcDraft.title) + '" oninput="srcDraft.title=this.value" placeholder="e.g. Returns policy"></label>' +
+      '<label class="fld">Text<textarea id="srcText" rows="8" oninput="srcDraft.text=this.value" placeholder="Paste the text here…">' + esc(srcDraft.text) + '</textarea></label>' +
+      '<div class="row"><button class="btn primary" onclick="addSourceText()">Add text</button></div>';
+  } else if (t === 'file') {
+    body = '<label class="fld">Choose one or more files<input type="file" id="srcFiles" multiple accept=".txt,.md,.csv,.json,.html,.htm,.pdf,.docx,.epub" onchange="srcPickFiles(this)"></label>' +
+      '<p class="small muted">TXT · MD · CSV · JSON · HTML · PDF (text PDFs) · DOCX · EPUB. Each file becomes its own source.</p>' +
+      (srcDraft.files.length ? '<div class="list">' + srcDraft.files.map(function(f){
+        return '<div class="list-row"><div class="grow"><b>' + esc(f.name) + '</b><small>' + Math.max(1, Math.round(f.size / 1024)) + ' KB</small></div></div>';
+      }).join('') + '</div>' : '') +
+      '<div class="row"><button class="btn primary" onclick="addSourceFiles()" ' + (srcDraft.files.length ? '' : 'disabled') + '>' +
+      (srcDraft.files.length > 1 ? 'Add ' + srcDraft.files.length + ' files' : 'Add file') + '</button></div>';
+  } else if (t === 'link') {
+    body = '<label class="fld">Page link<input id="srcUrl" type="text" value="' + esc(srcDraft.url) + '" oninput="srcDraft.url=this.value" placeholder="https://example.com/article"></label>' +
+      '<div class="row"><button class="btn primary" onclick="addSourceLink()">Fetch &amp; add</button></div>' +
+      '<p class="small muted">The page is read directly when the site allows it. If it blocks the browser, the text is fetched through r.jina.ai (a public reader service). If both fail, copy the text and use the Text tab.</p>';
+  } else {
+    body = '<label class="fld">Image<input type="file" id="srcImage" accept="image/*" onchange="srcPickImage(this)"></label>' +
+      (srcDraft.imgPrev ? '<img src="' + srcDraft.imgPrev + '" alt="Selected image" style="max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--line)">' : '') +
+      '<label class="fld">Text in the image, or a description<textarea id="srcImgText" rows="4" oninput="srcDraft.imgText=this.value" placeholder="What does the image say?">' + esc(srcDraft.imgText) + '</textarea></label>' +
+      '<div class="row"><button class="btn primary" onclick="addSourceImage()">Add image text</button></div>' +
+      '<p class="small muted">Chrome on Android can read text from a picture automatically (TextDetector). Elsewhere the picture is not OCR-ed — type or paste what it says.</p>';
+  }
+
+  openModal(
+    '<div class="modal-head"><div><h2>Add knowledge source</h2>' +
+    '<p class="muted small">' + (bot ? 'Adding to ' + esc(bot.name) + ' · ' : '') + 'text is split into chunks and matched when the bot answers.</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="tabs">' + tabs + '</div>' +
+    '<div class="stack">' + body +
+      '<div id="srcStatus" class="small muted">' + esc(srcDraft.status) + '</div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Close</button></div>' +
+    '</div>');
+}
+
+/* ------------------------- adding ------------------------- */
+function srcAdd(title, text, type){
+  var bot = srcBot();
+  if (!bot) return null;
+  var clean = String(text || '').replace(/\u0000/g, '').slice(0, MAX_SRC_CHARS);
+  var src = addKnowledgeSource(bot, title, clean, type || 'text');
+  logActivity('Added ' + (type || 'text') + ' source “' + title + '” to ' + bot.name, 'book');
+  save();
+  if (srcMode === 'studio') Studio.commit('add source', true); else render();
+  return src;
+}
+
+function addSourceText(){
+  var text = String(srcDraft.text || '').trim();
+  if (!text) { toast('Add some content first', 'warn'); return; }
+  var title = (srcDraft.title || '').trim() || 'Untitled source';
+  var s = srcAdd(title, text, 'text');
+  srcDraft.text = ''; srcDraft.title = '';
+  renderSourceModal();
+  srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks');
+  toast('Source added — ' + s.chunks.length + ' chunks');
+}
+
+/* ------------------------- files: txt, pdf, docx, epub ------------------------- */
+function srcPickFiles(input){
+  srcDraft.files = Array.prototype.slice.call(input.files || []);
+  renderSourceModal();
+}
+
+async function addSourceFiles(){
+  var files = srcDraft.files || [];
+  if (!files.length) return;
+  var ok = 0, failed = [];
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    srcSetStatus('Reading ' + f.name + ' …');
+    try {
+      var r = await extractFileText(f);
+      if (!r.text || r.text.trim().length < 20) throw new Error(r.hint || 'no readable text');
+      var s = srcAdd(f.name.replace(/\.[^.]+$/, ''), r.text, r.type);
+      ok++;
+    } catch (e) { failed.push(f.name + ' — ' + (e && e.message ? e.message : 'failed')); }
+  }
+  srcDraft.files = [];
+  renderSourceModal();
+  var msg = 'Added ' + ok + ' source' + (ok === 1 ? '' : 's') + (failed.length ? ' · skipped: ' + failed.join('; ') : '');
+  srcSetStatus(msg);
+  toast(ok ? 'Added ' + ok + ' source' + (ok === 1 ? '' : 's') : 'Nothing was added', ok ? undefined : 'warn');
+}
+
+async function extractFileText(file){
+  var name = String(file.name || '').toLowerCase();
+  var type = String(file.type || '').toLowerCase();
+  if (/\.pdf$/.test(name) || type === 'application/pdf') {
+    var t = await extractPdf(file);
+    return { text: t, type: 'pdf', hint: 'this PDF has no text layer (a scan) — use the Image tab or paste the text' };
+  }
+  if (/\.docx$/.test(name)) return { text: await extractDocx(file), type: 'docx' };
+  if (/\.epub$/.test(name)) return { text: await extractEpub(file), type: 'epub' };
+  if (type.indexOf('image/') === 0) return { text: await ocrImage(file), type: 'image' };
+  var raw = await file.text();
+  if (/\.html?$/.test(name)) raw = htmlToText(raw);
+  return { text: raw, type: 'file' };
+}
+
+/* ---------- ZIP container (DOCX and EPUB are zips) ---------- */
+async function unzipEntries(buf){
+  var u8 = new Uint8Array(buf);
+  var dv = new DataView(buf);
+  var eocd = -1;
+  for (var i = u8.length - 22; i >= 0 && i >= u8.length - 70000; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('not a zip archive');
+  var count = dv.getUint16(eocd + 10, true);
+  var off = dv.getUint32(eocd + 16, true);
+  var out = [];
+  for (var n = 0; n < count && off + 46 <= u8.length; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    var method = dv.getUint16(off + 10, true);
+    var compSize = dv.getUint32(off + 20, true);
+    var nameLen = dv.getUint16(off + 28, true);
+    var extraLen = dv.getUint16(off + 30, true);
+    var commentLen = dv.getUint16(off + 32, true);
+    var localOff = dv.getUint32(off + 42, true);
+    var name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nameLen));
+    if (localOff + 30 <= u8.length) {
+      var lNameLen = dv.getUint16(localOff + 26, true);
+      var lExtraLen = dv.getUint16(localOff + 28, true);
+      var start = localOff + 30 + lNameLen + lExtraLen;
+      out.push({ name: name, method: method, data: u8.subarray(start, Math.min(start + compSize, u8.length)) });
+    }
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+async function inflateBytes(u8, method){
+  if (method === 0) return u8;
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unzip files');
+  var fmt = method === 'zlib' ? 'deflate' : (method === 8 ? 'deflate-raw' : 'deflate');
+  var ds = new DecompressionStream(fmt);
+  var stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function extractDocx(file){
+  var entries = await unzipEntries(await file.arrayBuffer());
+  var doc = entries.filter(function(e){ return e.name === 'word/document.xml'; })[0];
+  if (!doc) throw new Error('not a DOCX file');
+  var xml = new TextDecoder('utf-8').decode(await inflateBytes(doc.data, doc.method));
+  xml = xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab[^>]*\/>/g, '\t').replace(/<w:br[^>]*\/>/g, '\n');
+  return htmlToText(xml);
+}
+
+async function extractEpub(file){
+  var entries = await unzipEntries(await file.arrayBuffer());
+  var parts = [];
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    if (!/\.(xhtml|html|htm)$/i.test(e.name)) continue;
+    if (/META-INF/i.test(e.name)) continue;
+    try {
+      var html = new TextDecoder('utf-8').decode(await inflateBytes(e.data, e.method));
+      var t = htmlToText(html);
+      if (t.length > 40) parts.push(t);
+    } catch (err) { /* skip a broken chapter */ }
+    if (parts.join('').length > MAX_SRC_CHARS) break;
+  }
+  if (!parts.length) throw new Error('no readable chapters in this EPUB');
+  return parts.join('\n\n');
+}
+
+/* ---------- PDF: text drawn in the content streams ---------- */
+function ascii85Decode(str){
+  var s = String(str).replace(/\s/g, '');
+  if (s.slice(-2) === '~>') s = s.slice(0, -2);
+  var out = [], tuple = [];
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (ch === 'z' && tuple.length === 0) { out.push(0, 0, 0, 0); continue; }
+    var c = s.charCodeAt(i);
+    if (c < 33 || c > 117) continue;
+    tuple.push(c - 33);
+    if (tuple.length === 5) {
+      var v = ((tuple[0] * 85 + tuple[1]) * 85 + tuple[2]) * 85 + tuple[3];
+      v = v * 85 + tuple[4];
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+      tuple = [];
+    }
+  }
+  if (tuple.length) {
+    var n = tuple.length;
+    while (tuple.length < 5) tuple.push(84);
+    var v2 = ((tuple[0] * 85 + tuple[1]) * 85 + tuple[2]) * 85 + tuple[3];
+    v2 = v2 * 85 + tuple[4];
+    var bytes = [(v2 >>> 24) & 255, (v2 >>> 16) & 255, (v2 >>> 8) & 255, v2 & 255];
+    for (var k = 0; k < n - 1; k++) out.push(bytes[k]);
+  }
+  return new Uint8Array(out);
+}
+
+async function extractPdf(file){
+  var buf = await file.arrayBuffer();
+  var u8 = new Uint8Array(buf);
+  var latin = new TextDecoder('latin1').decode(u8);
+  var out = [];
+  var re = /stream\r?\n/g;
+  var m;
+  while ((m = re.exec(latin))) {
+    var start = m.index + m[0].length;
+    var end = latin.indexOf('endstream', start);
+    if (end < 0) break;
+    var head = latin.slice(Math.max(0, m.index - 500), m.index);
+    var raw = u8.subarray(start, end);
+    if (/ASCII85Decode/.test(head)) {
+      try { raw = ascii85Decode(new TextDecoder('latin1').decode(raw)); } catch (e) { re.lastIndex = end + 9; continue; }
+    }
+    var text = '';
+    if (/FlateDecode/.test(head)) {
+      try { text = new TextDecoder('latin1').decode(await inflateBytes(raw, 'zlib')); } catch (e) { re.lastIndex = end + 9; continue; }
+    } else {
+      text = new TextDecoder('latin1').decode(raw);
+    }
+    if (/\bBT\b/.test(text)) out.push(pdfText(text));
+    re.lastIndex = end + 9;
+  }
+  return out.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function pdfText(stream){
+  var parts = [];
+  var re = /BT([\s\S]*?)ET/g;
+  var m;
+  while ((m = re.exec(stream))) {
+    var t = pdfScanOps(m[1]);
+    if (t.trim()) parts.push(t.trim());
+  }
+  return parts.join('\n');
+}
+
+function pdfScanOps(s){
+  var out = '', i = 0, n = s.length, inArray = 0;
+  while (i < n) {
+    var c = s[i];
+    if (c === '(') {
+      var r = pdfReadString(s, i);
+      out += r.str; i = r.end; continue;
+    }
+    if (c === '<' && s[i + 1] !== '<') {
+      var j = s.indexOf('>', i);
+      if (j < 0) break;
+      var hex = s.slice(i + 1, j).replace(/\s+/g, '');
+      if (/^[0-9A-Fa-f]+$/.test(hex) && hex.length >= 2) out += pdfHexText(hex);
+      i = j + 1; continue;
+    }
+    if (c === '[') { inArray++; i++; continue; }
+    if (c === ']') { inArray = Math.max(0, inArray - 1); i++; continue; }
+    if (c === '-' || (c >= '0' && c <= '9')) {
+      var k = i, num = '';
+      while (k < n && /[-0-9.]/.test(s[k])) { num += s[k]; k++; }
+      if (inArray > 0 && parseFloat(num) <= -120) out += ' ';
+      i = k; continue;
+    }
+    if (c === 'T' && (s[i + 1] === 'd' || s[i + 1] === 'D' || s[i + 1] === '*')) { out += '\n'; i += 2; continue; }
+    if (c === 'T' && (s[i + 1] === 'j' || s[i + 1] === 'J')) { i += 2; continue; }
+    if (c === "'" || c === '"') { out += '\n'; i++; continue; }
+    i++;
+  }
+  return out;
+}
+
+function pdfReadString(s, i){
+  var j = i + 1, depth = 1, str = '', n = s.length;
+  while (j < n && depth > 0) {
+    var ch = s[j];
+    if (ch === '\\') {
+      var nx = s[j + 1];
+      if (nx === 'n') str += '\n';
+      else if (nx === 'r') str += '\r';
+      else if (nx === 't') str += '\t';
+      else if (nx === 'b') str += '\b';
+      else if (nx === 'f') str += '\f';
+      else if (nx === '(' || nx === ')' || nx === '\\') str += nx;
+      else if (nx === '\r' || nx === '\n') { /* line continuation */ }
+      else if (nx >= '0' && nx <= '7') {
+        var oct = nx, k = j + 2;
+        while (k < n && oct.length < 3 && s[k] >= '0' && s[k] <= '7') { oct += s[k]; k++; }
+        str += String.fromCharCode(parseInt(oct, 8));
+        j = k - 2;
+      } else str += nx || '';
+      j += 2; continue;
+    }
+    if (ch === '(') depth++;
+    else if (ch === ')') { depth--; if (depth === 0) break; }
+    str += ch; j++;
+  }
+  return { str: str, end: j + 1 };
+}
+
+function pdfHexText(hex){
+  if (hex.length % 2) hex += '0';
+  if (hex.slice(0, 4).toUpperCase() === 'FEFF') {
+    var s = '';
+    for (var i = 4; i < hex.length; i += 4) s += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+    return s;
+  }
+  var out = '';
+  for (var k = 0; k < hex.length; k += 2) out += String.fromCharCode(parseInt(hex.slice(k, k + 2), 16));
+  return out;
+}
+
+/* ---------- HTML → text ---------- */
+function htmlToText(html){
+  var s = String(html || '');
+  s = s.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|tr|section|article|blockquote|pre)>/gi, '\n');
+  s = s.replace(/<[^>]+>/g, ' ');
+  s = s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'");
+  s = s.replace(/&#(\d+);/g, function(mm, d){ return String.fromCharCode(+d); });
+  s = s.replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n');
+  return s.trim();
+}
+
+/* ---------- links ---------- */
+async function addSourceLink(){
+  var url = String(srcDraft.url || '').trim();
+  if (!/^https?:\/\//i.test(url)) { srcSetStatus('Enter a full link starting with https://'); return; }
+  srcSetStatus('Fetching the page…');
+  try {
+    var r = await fetchUrlText(url);
+    var title = r.title || url.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
+    var s = srcAdd(title, r.text, 'url');
+    srcDraft.url = '';
+    renderSourceModal();
+    srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks' + (r.via === 'direct' ? '' : ' (read through a public reader service)'));
+    toast('Link added — ' + s.chunks.length + ' chunks');
+  } catch (e) {
+    srcSetStatus(e && e.message ? e.message : 'Could not read that page');
+    toast('Could not read that page', 'warn');
+  }
+}
+
+async function fetchUrlText(url){
+  try {
+    var r = await fetch(url, { headers: { accept: 'text/html,text/plain' } });
+    if (r.ok) {
+      var t = await r.text();
+      var txt = /<html/i.test(t) ? htmlToText(t) : t.trim();
+      if (txt.length > 60) return { text: txt, via: 'direct', title: (t.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '' };
+    }
+  } catch (e) { /* CORS or offline — try a reader */ }
+  try {
+    var r2 = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' } });
+    if (r2.ok) {
+      var t2 = await r2.text();
+      if (t2.length > 60) return { text: t2, via: 'reader', title: '' };
+    }
+  } catch (e) { /* try the next reader */ }
+  try {
+    var r3 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
+    if (r3.ok) {
+      var t3 = await r3.text();
+      if (t3.length > 60) return { text: htmlToText(t3), via: 'proxy', title: '' };
+    }
+  } catch (e) { /* nothing worked */ }
+  throw new Error('The page could not be read (the site blocks browsers, or you are offline). Copy its text and use the Text tab.');
+}
+
+/* ---------- images ---------- */
+function srcPickImage(input){
+  var f = input.files && input.files[0];
+  if (!f) return;
+  try { if (srcDraft.imgPrev) URL.revokeObjectURL(srcDraft.imgPrev); } catch (e) {}
+  srcDraft.imgPrev = URL.createObjectURL(f);
+  srcDraft.imageFile = f;
+  renderSourceModal();
+  srcSetStatus('Looking for text in the image…');
+  ocrImage(f).then(function(text){
+    if (text && text.trim()) {
+      srcDraft.imgText = (srcDraft.imgText ? srcDraft.imgText + '\n' : '') + text.trim();
+      renderSourceModal();
+      srcSetStatus('Read ' + text.trim().length + ' characters from the image');
+    } else {
+      srcSetStatus('This browser cannot read text from pictures here — type what the image says below');
+    }
+  });
+}
+
+async function ocrImage(file){
+  try {
+    if (typeof window.TextDetector !== 'function') return '';
+    var bmp = await createImageBitmap(file);
+    var det = new TextDetector();
+    var blocks = await det.detect(bmp);
+    return (blocks || []).map(function(b){ return b.rawText || ''; }).join('\n');
+  } catch (e) { return ''; }
+}
+
+function addSourceImage(){
+  var text = String(srcDraft.imgText || '').trim();
+  if (!text) { toast('Type what the image says first', 'warn'); return; }
+  var title = (srcDraft.title || '').trim() || (srcDraft.imageFile ? srcDraft.imageFile.name.replace(/\.[^.]+$/, '') : 'Image text');
+  var s = srcAdd(title, text, 'image');
+  srcDraft.imgText = ''; srcDraft.title = ''; srcDraft.imgPrev = ''; srcDraft.imageFile = null;
+  renderSourceModal();
+  srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks');
+  toast('Image text added');
 }
 /* =====================================================================
    INIT
