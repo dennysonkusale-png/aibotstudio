@@ -275,7 +275,7 @@ pre.code{background:var(--surface-2);border:1px solid var(--line);border-radius:
    AI BOT STUDIO — single-file offline prototype
    No backend, no network calls. Everything is stored in this browser.
    ===================================================================== */
-var APP_VERSION = '0.5.0';
+var APP_VERSION = '0.5.1';
 var BUILD_STAMP = '27 Dec 2026';
 var LS_KEY = 'aibs_proto_v1';
 
@@ -2903,11 +2903,11 @@ var MAX_SRC_CHARS = 400000;
 var MAX_CHUNKS_PER_SOURCE = 1500;
 
 var srcMode = 'studio';
-var srcDraft = { tab: 'text', title: '', text: '', url: '', imgText: '', imgPrev: '', status: '', files: [] };
+var srcDraft = { tab: 'text', title: '', text: '', url: '', linkText: '', linkTitle: '', linkInfo: '', imgText: '', imgPrev: '', status: '', files: [] };
 
 function openSourceModal(mode){
   srcMode = mode || 'studio';
-  srcDraft = { tab: 'text', title: '', text: '', url: '', imgText: '', imgPrev: '', status: '', files: [] };
+  srcDraft = { tab: 'text', title: '', text: '', url: '', linkText: '', linkTitle: '', linkInfo: '', imgText: '', imgPrev: '', status: '', files: [] };
   renderSourceModal();
 }
 
@@ -2944,9 +2944,17 @@ function renderSourceModal(){
       '<div class="row"><button class="btn primary" onclick="addSourceFiles()" ' + (srcDraft.files.length ? '' : 'disabled') + '>' +
       (srcDraft.files.length > 1 ? 'Add ' + srcDraft.files.length + ' files' : 'Add file') + '</button></div>';
   } else if (t === 'link') {
-    body = '<label class="fld">Page link<input id="srcUrl" type="text" value="' + esc(srcDraft.url) + '" oninput="srcDraft.url=this.value" placeholder="https://example.com/article"></label>' +
-      '<div class="row"><button class="btn primary" onclick="addSourceLink()">Fetch &amp; add</button></div>' +
-      '<p class="small muted">The page is read directly when the site allows it. If it blocks the browser, the text is fetched through r.jina.ai (a public reader service). If both fail, copy the text and use the Text tab.</p>';
+    if (srcDraft.linkText) {
+      body = '<label class="fld">Title<input id="srcLinkTitle" type="text" value="' + esc(srcDraft.linkTitle) + '" oninput="srcDraft.linkTitle=this.value"></label>' +
+        '<label class="fld">What the bot will keep<textarea id="srcLinkText" rows="8" oninput="srcDraft.linkText=this.value">' + esc(srcDraft.linkText) + '</textarea></label>' +
+        '<p class="small muted">' + esc(srcDraft.linkInfo) + '</p>' +
+        '<div class="row wrap"><button class="btn primary" onclick="addSourceLink()">Add to bot</button>' +
+        '<button class="btn" onclick="srcResetLink()">Fetch another link</button></div>';
+    } else {
+      body = '<label class="fld">Page link<input id="srcUrl" type="text" value="' + esc(srcDraft.url) + '" oninput="srcDraft.url=this.value" placeholder="https://example.com/article"></label>' +
+        '<div class="row"><button class="btn primary" onclick="fetchLink()">Read the page</button></div>' +
+        '<p class="small muted">Only the article is kept — menus, headers, footers, ads, cookie bars and share buttons are dropped. You see the text before it is added. If the site blocks the browser, the page is read through r.jina.ai.</p>';
+    }
   } else {
     body = '<label class="fld">Image<input type="file" id="srcImage" accept="image/*" onchange="srcPickImage(this)"></label>' +
       (srcDraft.imgPrev ? '<img src="' + srcDraft.imgPrev + '" alt="Selected image" style="max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--line)">' : '') +
@@ -3027,7 +3035,11 @@ async function extractFileText(file){
   if (/\.epub$/.test(name)) return { text: await extractEpub(file), type: 'epub' };
   if (type.indexOf('image/') === 0) return { text: await ocrImage(file), type: 'image' };
   var raw = await file.text();
-  if (/\.html?$/.test(name)) raw = htmlToText(raw);
+  if (/\.html?$/.test(name)) {
+    var m = extractMainContent(raw);
+    if (m && m.text.length > 20) return { text: m.text, type: 'file' };
+    raw = htmlToText(raw);
+  }
   return { text: raw, type: 'file' };
 }
 
@@ -3250,23 +3262,127 @@ function htmlToText(html){
   return s.trim();
 }
 
-/* ---------- links ---------- */
-async function addSourceLink(){
+/* ---------- links: read the page, keep only the article ---------- */
+var NOISE_RE = /(^|[-_\s])(nav|navbar|navigation|menu|footer|header|sidebar|aside|advert|ads?|promo|banner|cookie|consent|share|social|related|recommend|comment|comments|newsletter|subscribe|breadcrumb|pagination|popup|modal|toolbar|widget|sponsor|masthead|topbar|skip|search)([-_\s]|$)/i;
+
+function extractMainContent(html){
+  var total = String(html || '').length;
+  var doc;
+  try { doc = new DOMParser().parseFromString(String(html || ''), 'text/html'); } catch (e) { return null; }
+  if (!doc || !doc.body) return null;
+
+  var title = '';
+  var og = doc.querySelector('meta[property="og:title"], meta[name="twitter:title"]');
+  if (og && og.getAttribute('content')) title = og.getAttribute('content');
+  if (!title) {
+    var h1 = doc.querySelector('h1');
+    var t = doc.querySelector('title');
+    title = (h1 && h1.textContent) || (t && t.textContent) || '';
+  }
+  title = String(title).replace(/\s+/g, ' ').trim();
+
+  var kill = doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg,canvas,button,select,input,textarea,[role="navigation"],[role="banner"],[role="contentinfo"],[role="complementary"],[aria-hidden="true"]');
+  Array.prototype.forEach.call(kill, function(el){ if (el.parentNode) el.parentNode.removeChild(el); });
+
+  var noisy = doc.querySelectorAll('[class],[id]');
+  Array.prototype.forEach.call(noisy, function(el){
+    var tag = (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || '');
+    if (!NOISE_RE.test(tag)) return;
+    if (el.querySelector && el.querySelector('article')) return;
+    if (el.parentNode) el.parentNode.removeChild(el);
+  });
+
+  var root = null;
+  var arts = doc.querySelectorAll('article, main, [role="main"]');
+  if (arts.length) {
+    var bestLen = 0;
+    Array.prototype.forEach.call(arts, function(a){
+      var l = (a.textContent || '').trim().length;
+      if (l > bestLen) { bestLen = l; root = a; }
+    });
+  }
+  if (!root) {
+    var blocks = doc.querySelectorAll('div, section, td');
+    var bestScore = 0;
+    Array.prototype.forEach.call(blocks, function(b){
+      var len = (b.textContent || '').trim().length;
+      if (len < 200) return;
+      var linkLen = 0;
+      Array.prototype.forEach.call(b.querySelectorAll('a'), function(a){ linkLen += (a.textContent || '').length; });
+      var score = len - linkLen * 2.5;
+      if (score > bestScore) { bestScore = score; root = b; }
+    });
+  }
+  if (!root) root = doc.body;
+
+  var text = cleanLines(nodeText(root));
+  return { title: title, text: text, kept: text.length, total: total };
+}
+
+function nodeText(el){
+  var clone = el.cloneNode(true);
+  Array.prototype.forEach.call(clone.querySelectorAll('br'), function(b){ b.parentNode.replaceChild(document.createTextNode('\n'), b); });
+  Array.prototype.forEach.call(clone.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,tr,blockquote,pre,section,article,td,dd,dt'), function(b){ b.appendChild(document.createTextNode('\n')); });
+  return clone.textContent || '';
+}
+
+function cleanLines(text){
+  var lines = String(text || '').split(/\n+/).map(function(l){ return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  var out = [], seen = {};
+  var BOILER = /^(cookie|we use cookies|accept all|accept cookies|subscribe|sign in|log in|menu|home|share|share on|follow us|advertisement|skip to|back to top|all rights reserved|©|copyright|privacy policy|terms of (service|use)|contact us|about us|read more|learn more|next|previous|search|close)\b/i;
+  lines.forEach(function(l){
+    if (l.length < 70 && BOILER.test(l)) return;
+    if (l.length < 160 && /(all rights reserved|cookie policy|privacy policy|terms of (service|use)|©\s*\d{4})/i.test(l)) return;
+    if (l.length < 3) return;
+    if (seen[l]) return;
+    seen[l] = 1;
+    out.push(l);
+  });
+  return out.join('\n\n');
+}
+
+function cleanMarkdown(md){
+  var s = String(md || '');
+  s = s.replace(/^Title:.*\n/im, '').replace(/^URL Source:.*\n/im, '').replace(/^Markdown Content:\s*\n/im, '');
+  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
+  s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  s = s.replace(/^#+\s*/gm, '');
+  s = s.replace(/^\s*[-*+]\s+/gm, '');
+  return cleanLines(s);
+}
+
+async function fetchLink(){
   var url = String(srcDraft.url || '').trim();
   if (!/^https?:\/\//i.test(url)) { srcSetStatus('Enter a full link starting with https://'); return; }
-  srcSetStatus('Fetching the page…');
+  srcSetStatus('Reading the page…');
   try {
     var r = await fetchUrlText(url);
-    var title = r.title || url.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
-    var s = srcAdd(title, r.text, 'url');
-    srcDraft.url = '';
+    srcDraft.linkText = r.text;
+    srcDraft.linkTitle = r.title || url.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
+    var pct = r.total ? Math.max(0, Math.round(100 - (r.kept / r.total) * 100)) : 0;
+    srcDraft.linkInfo = 'Kept ' + r.kept.toLocaleString() + ' of ' + r.total.toLocaleString() + ' characters — ' + pct +
+      '% of the page was navigation, ads or boilerplate and was dropped.' + (r.via === 'direct' ? '' : ' (read through a public reader service)');
+    srcDraft.status = '';
     renderSourceModal();
-    srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks' + (r.via === 'direct' ? '' : ' (read through a public reader service)'));
-    toast('Link added — ' + s.chunks.length + ' chunks');
   } catch (e) {
     srcSetStatus(e && e.message ? e.message : 'Could not read that page');
-    toast('Could not read that page', 'warn');
   }
+}
+
+function srcResetLink(){
+  srcDraft.linkText = ''; srcDraft.linkTitle = ''; srcDraft.linkInfo = '';
+  renderSourceModal();
+}
+
+function addSourceLink(){
+  var text = String(srcDraft.linkText || '').trim();
+  if (text.length < 20) { srcSetStatus('Nothing to add yet — read the page first'); return; }
+  var title = (srcDraft.linkTitle || '').trim() || 'Link';
+  var s = srcAdd(title, text, 'url');
+  srcDraft.url = ''; srcDraft.linkText = ''; srcDraft.linkTitle = ''; srcDraft.linkInfo = '';
+  renderSourceModal();
+  srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks');
+  toast('Link added — ' + s.chunks.length + ' chunks');
 }
 
 async function fetchUrlText(url){
@@ -3274,22 +3390,29 @@ async function fetchUrlText(url){
     var r = await fetch(url, { headers: { accept: 'text/html,text/plain' } });
     if (r.ok) {
       var t = await r.text();
-      var txt = /<html/i.test(t) ? htmlToText(t) : t.trim();
-      if (txt.length > 60) return { text: txt, via: 'direct', title: (t.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '' };
+      if (/<html/i.test(t)) {
+        var m = extractMainContent(t);
+        if (m && m.text.length > 60) return { text: m.text, title: m.title, via: 'direct', kept: m.kept, total: m.total };
+      } else if (t.trim().length > 60) {
+        var c = cleanLines(t);
+        if (c.length > 60) return { text: c, title: '', via: 'direct', kept: c.length, total: t.length };
+      }
     }
   } catch (e) { /* CORS or offline — try a reader */ }
   try {
     var r2 = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' } });
     if (r2.ok) {
       var t2 = await r2.text();
-      if (t2.length > 60) return { text: t2, via: 'reader', title: '' };
+      var c2 = cleanMarkdown(t2);
+      if (c2.length > 60) return { text: c2, title: '', via: 'reader', kept: c2.length, total: t2.length };
     }
   } catch (e) { /* try the next reader */ }
   try {
     var r3 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
     if (r3.ok) {
       var t3 = await r3.text();
-      if (t3.length > 60) return { text: htmlToText(t3), via: 'proxy', title: '' };
+      var m3 = extractMainContent(t3);
+      if (m3 && m3.text.length > 60) return { text: m3.text, title: m3.title, via: 'proxy', kept: m3.kept, total: m3.total };
     }
   } catch (e) { /* nothing worked */ }
   throw new Error('The page could not be read (the site blocks browsers, or you are offline). Copy its text and use the Text tab.');
