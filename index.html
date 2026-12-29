@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Bot Studio — Prototype</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#f4f2ff;--bg-2:#ece9ff;--surface:#fff;--surface-2:#f8f7fe;--line:#e7e4f6;
+  --ink:#171a2e;--ink-2:#4a4d68;--muted:#77799a;
+  --accent:#6d4df6;--accent-2:#3b82f6;--accent-soft:#efeaff;--accent-ink:#fff;
+  --ok:#0f9d58;--warn:#b45309;--bad:#dc2626;
+  --radius:16px;--shadow:0 10px 30px rgba(60,45,140,.08);--shadow-sm:0 2px 8px rgba(60,45,140,.06);
+  --side:#151a2e;--side-ink:#e8e9ff;
+}
+[data-theme="dark"]{
+  --bg:#0e1020;--bg-2:#151931;--surface:#171a2e;--surface-2:#1e2242;--line:#2b3058;
+  --ink:#eef0ff;--ink-2:#c2c6e8;--muted:#8f94bd;
+  --accent:#8b6dff;--accent-2:#5b8cff;--accent-soft:#241e4f;
+  --shadow:0 10px 30px rgba(0,0,0,.45);--shadow-sm:0 2px 8px rgba(0,0,0,.35);
+}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+h1{font-size:22px;font-weight:800}
+h2{font-size:17px;font-weight:750}
+h3{font-size:14px;font-weight:700}
+p{margin:0}
+.ic{flex:0 0 auto;vertical-align:-3px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:250px;flex:0 0 250px;background:var(--side);color:var(--side-ink);padding:14px 12px 12px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:60}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 6px 10px}
+.brand .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#8b6dff,#4f7cff);display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.brand strong{display:block;font-size:15px;letter-spacing:.2px}
+.brand span{display:block;font-size:10.5px;color:#a6abd8}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#c3c7ec;font-size:13.5px;font-weight:500;transition:background .15s,color .15s}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.on{background:linear-gradient(135deg,#6d4df6,#5b6bfa);color:#fff;box-shadow:0 4px 14px rgba(109,77,246,.4)}
+.nav .badge-dot{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.15)}
+.side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+.side-user{display:flex;align-items:center;gap:9px;padding:6px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#8b6dff,#4f7cff);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex:0 0 auto}
+.side-user b{display:block;font-size:12.5px}
+.side-user span{display:block;font-size:11px;color:#a6abd8}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:12px 22px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.search{flex:1;max-width:440px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 36px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;outline:none}
+.search input[type=search]{padding-left:36px}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search-res{position:absolute;top:44px;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;z-index:70}
+.search-res button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;color:var(--ink);cursor:pointer;font-size:13px}
+.search-res button:hover{background:var(--surface-2)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.iconbtn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.hamburger{display:none}
+.view{padding:20px 22px 70px;flex:1;min-width:0}
+
+/* ---------- generic ---------- */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.page-head p{color:var(--muted);font-size:13px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:transform .08s,border-color .15s,background .15s}
+.btn:hover{border-color:var(--accent)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(109,77,246,.3)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm)}
+.card + .card{margin-top:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-head > *{min-width:0}
+.page-head > *{min-width:0}
+.grid{display:grid;gap:14px}
+.grid > *{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-auto{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.row.wrap{flex-wrap:wrap}
+.spread{justify-content:space-between}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.tag.ok{background:#e7f8ef;border-color:#b9ecd2;color:#0f7a45}
+.tag.warn{background:#fff4e5;border-color:#f6d9ad;color:#a35a06}
+.tag.info{background:var(--accent-soft);border-color:#d6cbff;color:var(--accent)}
+[data-theme="dark"] .tag.ok{background:#0f2e21;border-color:#1d5c40;color:#5ddba0}
+[data-theme="dark"] .tag.warn{background:#3a2a10;border-color:#6b4d1e;color:#f3b455}
+[data-theme="dark"] .tag.info{background:var(--accent-soft);border-color:#3a2f75;color:#b3a0ff}
+label.fld{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--ink-2)}
+input[type=text],input[type=url],input[type=number],input[type=search],textarea,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;outline:none}
+textarea{resize:vertical;min-height:80px;line-height:1.5}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:44px;height:34px;padding:2px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.switch{position:relative;display:inline-block;width:40px;height:22px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#cfcbe8;border-radius:99px;transition:.2s;cursor:pointer}
+.switch span::after{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span::after{transform:translateX(18px)}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
+.switchrow span.lbl{font-size:13px;font-weight:600}
+.switchrow small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius);font-size:13px}
+.empty b{display:block;color:var(--ink);margin-bottom:4px;font-size:14px}
+.list{display:flex;flex-direction:column}
+.list-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.list-row:last-child{border-bottom:0}
+.list-row .grow{flex:1;min-width:0}
+.list-row .grow b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-row .grow small{color:var(--muted);font-size:11.5px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{padding:8px 12px;border:0;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+/* ---------- stats ---------- */
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow-sm)}
+.stat .ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto}
+.stat b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.stat small{color:var(--muted);font-size:12px}
+.stat .delta{font-size:11px;color:var(--ok);font-weight:600}
+
+/* ---------- modal / toast ---------- */
+#modalRoot{position:fixed;inset:0;z-index:100;display:none}
+#modalRoot.open{display:block}
+.modal-back{position:absolute;inset:0;background:rgba(15,12,40,.5);backdrop-filter:blur(3px)}
+.modal{position:relative;margin:6vh auto;max-width:620px;width:calc(100% - 32px);max-height:86vh;overflow:auto;background:var(--surface);border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid var(--line)}
+.modal h2{margin-bottom:4px}
+.modal .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:.25s;z-index:200;background:#171a2e;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.warn{background:#8a4b06}
+#toast.bad{background:#a01b1b}
+
+/* ---------- bot cards ---------- */
+.bot-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .12s,border-color .15s}
+.bot-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.bot-card .top{display:flex;gap:10px;align-items:center}
+.bot-card .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;flex:0 0 auto}
+.bot-card .desc{font-size:12.5px;color:var(--muted);min-height:34px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bot-card .foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* ---------- studio ---------- */
+.studio{display:flex;flex-direction:column;gap:12px}
+.studio-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow-sm)}
+.studio-head .name{font-weight:750;font-size:15px}
+.studio-body{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:14px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden}
+.panel .tabs{padding:0 12px;margin:0}
+.panel-body{padding:14px;max-height:calc(100vh - 250px);overflow:auto}
+.pv-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;align-items:center;gap:12px;min-height:520px}
+.pv-wrap .device-tools{display:flex;gap:6px;align-items:center}
+.pv-frame{width:100%;transition:width .2s;display:flex;justify-content:center}
+.pv-frame.tablet{width:520px;max-width:100%}
+.pv-frame.mobile{width:360px;max-width:100%}
+.pv{width:100%;border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;background:var(--pv-bg);height:520px;box-shadow:0 12px 30px rgba(60,45,140,.12)}
+.pv-head{display:flex;align-items:center;gap:10px;padding:11px 13px;color:#fff;background:linear-gradient(135deg,var(--pv-a),var(--pv-a2))}
+.pv-head .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:700}
+.pv-head b{font-size:14px;display:block;line-height:1.15}
+.pv-head small{font-size:11px;opacity:.85}
+.pv-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pv-msg{display:flex;gap:8px;max-width:88%}
+.pv-msg.user{align-self:flex-end;flex-direction:row-reverse}
+.pv-msg .av{width:28px;height:28px;border-radius:50%;background:var(--pv-a);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 auto}
+.pv-msg .bubble{padding:9px 12px;border-radius:var(--pv-r);background:var(--surface);border:1px solid var(--line);font-size:var(--pv-fs);white-space:pre-wrap;word-break:break-word}
+.pv-msg.user .bubble{background:linear-gradient(135deg,var(--pv-a),var(--pv-a2));color:#fff;border-color:transparent}
+.pv-msg .src{margin-top:6px;font-size:11px;color:var(--muted);display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pv-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.pv-sugg button{padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:12px;cursor:pointer;color:var(--ink);font-family:inherit}
+.pv-sugg button:hover{border-color:var(--pv-a);color:var(--pv-a)}
+.pv-composer{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.pv-composer input{flex:1;padding:9px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:13px;outline:none}
+.pv-composer button{width:38px;height:38px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pv-a),var(--pv-a2));color:#fff;cursor:pointer;display:grid;place-items:center}
+.pv-composer button.ghost{background:var(--surface-2);color:var(--muted)}
+.pv-foot{padding:7px 12px;text-align:center;font-size:11px;color:var(--muted);background:var(--surface);border-top:1px solid var(--line)}
+.pv-fb{display:flex;gap:4px;margin-top:5px}
+.pv-fb button{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.pv-fb button:hover{color:var(--pv-a);border-color:var(--pv-a)}
+.pv-fb button.on{color:var(--pv-a);border-color:var(--pv-a);background:var(--accent-soft)}
+.pv-learned{font-size:10.5px;color:var(--pv-a);margin-top:4px;font-weight:600}
+.pv-tabs{display:flex;justify-content:space-around;padding:6px 0 8px;border-top:1px solid var(--line);background:var(--surface);font-size:10.5px;color:var(--muted)}
+.pv-tabs span{display:flex;flex-direction:column;align-items:center;gap:2px}
+
+/* ---------- voice / video ---------- */
+.vv-stage{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:var(--shadow-sm)}
+.mic-btn{width:96px;height:96px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(109,77,246,.4);transition:transform .15s}
+.mic-btn.on{background:linear-gradient(135deg,#dc2626,#f97316);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}70%{box-shadow:0 0 0 22px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.caps{width:100%;max-width:640px;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2);font-size:13px}
+.video-box{width:100%;max-width:640px;aspect-ratio:16/9;background:#0d1020;border-radius:14px;display:grid;place-items:center;overflow:hidden;position:relative}
+.video-box video{width:100%;height:100%;object-fit:cover}
+.video-box .ph{color:#9aa0c4;font-size:13px;text-align:center;padding:20px}
+
+/* ---------- chart ---------- */
+.chart{width:100%;height:220px;display:block}
+.chart text{font-size:11px;fill:var(--muted)}
+.chart .grid-l{stroke:var(--line);stroke-width:1}
+
+/* ---------- code block ---------- */
+pre.code{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;margin:0}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .studio-body{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .topbar-right .tag{display:none}
+  .side{position:fixed;left:-270px;top:0;transition:left .22s;box-shadow:0 0 40px rgba(0,0,0,.4)}
+  .side.open{left:0}
+  .hamburger{display:grid}
+  .view{padding:14px 14px 70px}
+  .topbar{padding:10px 14px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .pv{height:440px}
+  .pv-frame.tablet,.pv-frame.mobile{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 13v1M15 13v1M9.5 17.5h5"/></svg></div>
+      <div><strong>AI Bot Studio</strong><span>Create · Customize · Deploy</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="side-user">
+        <div class="avatar">DS</div>
+        <div><b>Denny Sonkusale</b><span>Owner · Prototype</span></div>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="iconbtn hamburger" onclick="toggleSide()" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="search">
+        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg>
+        <input id="globalSearch" type="search" placeholder="Search bots…" autocomplete="off" oninput="searchBots(this.value)" onblur="setTimeout(()=>document.getElementById('searchRes').innerHTML='',200)">
+        <div class="search-res" id="searchRes"></div>
+      </div>
+      <div class="topbar-right">
+        <span class="tag info" title="Prototype build: data is stored only in this browser">Prototype · local only</span>
+        <button class="iconbtn" onclick="go('settings')" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+    </header>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<script>
+/* =====================================================================
+   AI BOT STUDIO — single-file offline prototype
+   No backend, no network calls. Everything is stored in this browser.
+   ===================================================================== */
+var APP_VERSION = '0.3.0';
+var BUILD_STAMP = '27 Dec 2026';
+var LS_KEY = 'aibs_proto_v1';
+
+var state = null;
+
+function uid(p){ return (p||'id') + '_' + Math.random().toString(36).slice(2, 9); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function todayKey(){
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function timeAgo(ts){
+  var s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  return Math.floor(s / 86400) + ' d ago';
+}
+function fmtDur(sec){ sec = Math.round(sec); return Math.floor(sec / 60) + 'm ' + (sec % 60) + 's'; }
+
+/* ---------------------------- icons ---------------------------- */
+var ICONS = {
+  home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  bot:'M12 2v3M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 13v1M15 13v1M9.5 17.5h5',
+  plus:'M12 5v14M5 12h14',
+  edit:'M4 20h4l10-10-4-4L4 16zM14 6l4 4',
+  chat:'M4 5h16v11H9l-5 4z',
+  book:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM8 7h8M8 11h8',
+  cpu:'M6 6h12v12H6zM9 9h6v6H9zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4',
+  mic:'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8',
+  plug:'M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5',
+  flow:'M5 5h5v5H5zM14 14h5v5h-5zM10 7.5h4a2 2 0 0 1 2 2V14',
+  chart:'M3 20h18M6 16V9M11 16V5M16 16v-4M21 16V7',
+  users:'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM22 20v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
+  card:'M2 6h20v12H2zM2 10h20',
+  settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+  search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  trash:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
+  copy:'M9 9h10v12H9zM5 15V3h10',
+  undo:'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  send:'M4 12 21 4l-7 17-3-7z',
+  play:'M6 4l14 8-14 8z',
+  check:'M4 12l5 5L20 6',
+  x:'M6 6l12 12M18 6L6 18',
+  download:'M12 3v12M7 11l5 5 5-5M4 21h16',
+  upload:'M12 17V5M7 9l5-5 5 5M4 21h16',
+  video:'M3 6h12v12H3zM15 10l6-4v12l-6-4',
+  phone:'M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
+  code:'M8 6l-5 6 5 6M16 6l5 6-5 6',
+  globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18',
+  shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  palette:'M12 3a9 9 0 1 0 0 18c1 0 2-.8 2-2s-1-1.5-1-2.5S13.5 15 15 15h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM7.5 10.5h.01M10 7.5h.01M14.5 7.5h.01',
+  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  dot:'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  thumbUp:'M7 10.5V20H4a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1zM7 10.5l4.2-6.6a1.6 1.6 0 0 1 2.9.9v3.7h4.3a2 2 0 0 1 2 2.4l-1.1 5.4A2 2 0 0 1 17.4 18H7',
+  thumbDown:'M17 13.5V4h3a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1zM17 13.5l-4.2 6.6a1.6 1.6 0 0 1-2.9-.9v-3.7H5.6a2 2 0 0 1-2-2.4l1.1-5.4A2 2 0 0 1 6.6 6H17'
+};
+function icon(name, size){
+  size = size || 18;
+  return '<svg class="ic" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONS[name] || ICONS.dot) + '"/></svg>';
+}
+
+/* ---------------------------- state ---------------------------- */
+function defaultState(){
+  return {
+    v: 1,
+    settings: { theme: 'light' },
+    bots: [],
+    conversations: [],
+    activity: [],
+    workflows: [],
+    deployments: [],
+    team: [{ id: uid('m'), name: 'Denny Sonkusale', email: 'dennysonkusale@gmail.com', role: 'Owner' }],
+    usage: { messages: 0, voiceSessions: 0, videoSessions: 0, voiceSeconds: 0, videoSeconds: 0 },
+    daily: {}
+  };
+}
+
+function save(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch (e) { console.warn('Could not save to localStorage', e); }
+}
+function load(){
+  var raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) { raw = null; }
+  if (!raw) { state = defaultState(); seedDemo(); save(); return; }
+  try {
+    var parsed = JSON.parse(raw);
+    state = Object.assign(defaultState(), parsed);
+    migrate();
+  } catch (e) {
+    state = defaultState(); seedDemo(); save();
+  }
+}
+
+function bump(key, n){
+  n = n === undefined ? 1 : n;
+  var k = todayKey();
+  if (!state.daily[k]) state.daily[k] = { messages: 0, conversations: 0 };
+  state.daily[k][key] = (state.daily[k][key] || 0) + n;
+}
+function logActivity(text, iconName){
+  state.activity.unshift({ id: uid('a'), text: text, ts: Date.now(), icon: iconName || 'spark' });
+  if (state.activity.length > 40) state.activity.length = 40;
+}
+
+/* ---------------------------- bot model ---------------------------- */
+var PERSONALITIES = ['Friendly & Helpful', 'Professional', 'Concise & Direct', 'Playful', 'Empathetic', 'Technical Expert'];
+
+var THEME_PRESETS = [
+  { id: 'violet', name: 'Violet', accent: '#6d4df6', accent2: '#3b82f6', bg: '#f4f2ff' },
+  { id: 'ocean',  name: 'Ocean',  accent: '#0ea5e9', accent2: '#6366f1', bg: '#eff8ff' },
+  { id: 'emerald',name: 'Emerald',accent: '#10b981', accent2: '#0d9488', bg: '#ecfdf5' },
+  { id: 'sunset', name: 'Sunset', accent: '#f97316', accent2: '#ec4899', bg: '#fff5ed' },
+  { id: 'rose',   name: 'Rose',   accent: '#e11d48', accent2: '#9333ea', bg: '#fff1f4' },
+  { id: 'midnight',name:'Midnight',accent:'#7c3aed', accent2: '#2563eb', bg: '#111827' }
+];
+var FONTS = [
+  { id: 'system', name: 'System UI', css: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif' },
+  { id: 'poppins', name: 'Poppins (fallback)', css: '"Poppins",system-ui,Arial,sans-serif' },
+  { id: 'serif', name: 'Serif', css: 'Georgia,"Times New Roman",serif' },
+  { id: 'mono', name: 'Monospace', css: 'ui-monospace,Menlo,Consolas,monospace' }
+];
+var BG_MODES = [
+  { id: 'plain', name: 'Plain' },
+  { id: 'gradient', name: 'Gradient' },
+  { id: 'dots', name: 'Dots' }
+];
+var LAYOUTS = [
+  { id: 'embedded', name: 'Embedded' },
+  { id: 'floating', name: 'Floating widget' },
+  { id: 'fullpage', name: 'Full page' },
+  { id: 'sidebar', name: 'Sidebar' }
+];
+
+function defaultTheme(){
+  return { preset: 'violet', accent: '#6d4df6', accent2: '#3b82f6', bgMode: 'plain', bg: '#f4f2ff',
+    font: 'system', fontSize: 14, radius: 18, header: true, avatar: true, footer: true,
+    suggestions: true, layout: 'embedded' };
+}
+function defaultModel(){
+  return { provider: 'demo', model: 'Offline demo engine', temperature: 0.7, context: 4096, fallback: 'none' };
+}
+function defaultLearning(){
+  return { enabled: false, mode: 'auto', learnPrompts: true,
+    log: [], learned: [], unanswered: [], prompts: [],
+    stats: { inputs: 0, matched: 0 } };
+}
+
+function makeBot(spec){
+  spec = spec || {};
+  var now = Date.now();
+  return {
+    id: uid('bot'),
+    name: spec.name || 'New Bot',
+    description: spec.description || '',
+    personality: spec.personality || PERSONALITIES[0],
+    instructions: spec.instructions || '',
+    welcome: spec.welcome || 'Hi! How can I help you today?',
+    suggestions: spec.suggestions || [],
+    theme: Object.assign(defaultTheme(), spec.theme || {}),
+    model: Object.assign(defaultModel(), spec.model || {}),
+    learning: Object.assign(defaultLearning(), spec.learning || {}),
+    voice: !!spec.voice,
+    video: !!spec.video,
+    multiLang: !!spec.multiLang,
+    knowledge: spec.knowledge || [],
+    customCss: '',
+    status: 'draft',
+    publishedAt: null,
+    published: null,
+    versions: [],
+    createdAt: now,
+    updatedAt: now
+  };
+}
+
+function migrate(){
+  if (!Array.isArray(state.deployments)) state.deployments = [];
+  (state.bots || []).forEach(function(b){
+    b.learning = Object.assign(defaultLearning(), b.learning || {});
+    ['log', 'learned', 'unanswered', 'prompts'].forEach(function(k){
+      if (!Array.isArray(b.learning[k])) b.learning[k] = [];
+    });
+    if (!b.learning.stats) b.learning.stats = { inputs: 0, matched: 0 };
+  });
+}
+
+/* ---------------------------- knowledge chunking ---------------------------- */
+var STOP = { 'the':1,'a':1,'an':1,'and':1,'or':1,'of':1,'to':1,'in':1,'is':1,'are':1,'for':1,'on':1,'with':1,'you':1,'your':1,'i':1,'my':1,'me':1,'it':1,'this':1,'that':1,'can':1,'do':1,'does':1,'how':1,'what':1,'please':1,'we':1,'our':1,'be':1,'as':1,'at':1,'by':1,'from':1,'have':1,'has':1,'was':1,'will':1,'about':1 };
+
+function tokens(s){
+  return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function(w){ return w.length > 2 && !STOP[w]; });
+}
+function chunkText(text){
+  var clean = String(text || '').replace(/\r/g, '').trim();
+  if (!clean) return [];
+  var parts = clean.split(/\n\s*\n/).map(function(p){ return p.trim(); }).filter(Boolean);
+  var chunks = [];
+  parts.forEach(function(p){
+    if (p.length <= 420) { chunks.push(p); return; }
+    var sentences = p.split(/(?<=[.!?])\s+/);
+    var cur = '';
+    sentences.forEach(function(sn){
+      if ((cur + ' ' + sn).length > 420 && cur) { chunks.push(cur.trim()); cur = sn; }
+      else { cur = (cur ? cur + ' ' : '') + sn; }
+    });
+    if (cur.trim()) chunks.push(cur.trim());
+  });
+  return chunks;
+}
+function addKnowledgeSource(bot, title, text, type){
+  var chunks = chunkText(text);
+  var src = { id: uid('src'), title: title || 'Untitled source', type: type || 'text', chunks: chunks,
+    chars: String(text || '').length, status: chunks.length ? 'ready' : 'empty', addedAt: Date.now() };
+  bot.knowledge.push(src);
+  bot.updatedAt = Date.now();
+  return src;
+}
+
+/* ---------------------------- demo seed ---------------------------- */
+function seedDemo(){
+  var bot = makeBot({
+    name: 'Customer Support Bot',
+    description: 'Answers product, order and refund questions for an online store.',
+    personality: 'Friendly & Helpful',
+    instructions: 'You are a friendly customer support assistant for an online store. Answer order, shipping and refund questions clearly. If you are unsure, say so and offer to connect the customer to a human agent.',
+    welcome: 'Hello! How can I help you today?',
+    suggestions: ['Track my order', 'Return a product', 'Talk to a human'],
+    voice: true, video: false, multiLang: true,
+    learning: { enabled: true }
+  });
+  addKnowledgeSource(bot, 'Shipping & Delivery Policy',
+    'Standard delivery takes 3 to 5 working days across India.\n\nExpress delivery is available for an extra Rs 99 and arrives in 1 to 2 working days.\n\nOrders above Rs 999 ship free. You can track any order from the Orders page using the order ID.',
+    'text');
+  addKnowledgeSource(bot, 'Returns & Refunds',
+    'You can return most items within 7 days of delivery if they are unused and in the original packaging.\n\nRefunds are issued to the original payment method within 5 working days after the returned item passes inspection.\n\nGift cards and innerwear cannot be returned.',
+    'text');
+  bot.status = 'published';
+  bot.publishedAt = Date.now();
+  bot.published = JSON.parse(JSON.stringify(bot));
+  bot.versions = [{ id: uid('v'), ts: Date.now(), label: 'Published v1', snapshot: JSON.parse(JSON.stringify(bot)) }];
+  state.bots.push(bot);
+  logActivity('Customer Support Bot published', 'bot');
+}
+
+/* ---------------------------- router ---------------------------- */
+var NAV = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+  { id: 'bots', label: 'My Bots', icon: 'bot' },
+  { id: 'create', label: 'Create Bot', icon: 'plus' },
+  { id: 'studio', label: 'Live Editor', icon: 'edit' },
+  { id: 'conversations', label: 'Conversations', icon: 'chat' },
+  { id: 'knowledge', label: 'Knowledge Base', icon: 'book' },
+  { id: 'models', label: 'AI Models', icon: 'cpu' },
+  { id: 'voicevideo', label: 'Voice & Video', icon: 'mic' },
+  { id: 'deploy', label: 'Add to Website', icon: 'globe' },
+  { id: 'integrations', label: 'Integrations', icon: 'plug' },
+  { id: 'workflows', label: 'Workflows', icon: 'flow' },
+  { id: 'analytics', label: 'Analytics', icon: 'chart' },
+  { id: 'team', label: 'Team Management', icon: 'users' },
+  { id: 'billing', label: 'Billing & Usage', icon: 'card' },
+  { id: 'settings', label: 'Settings', icon: 'settings' }
+];
+
+var currentRoute = 'dashboard';
+
+function go(route){
+  if (location.hash.slice(2) === route) { render(); return; }
+  location.hash = '#/' + route;
+}
+function toggleSide(){ $('#side').classList.toggle('open'); }
+
+function renderNav(){
+  var html = NAV.map(function(n){
+    var on = currentRoute.split('/')[0] === n.id ? ' on' : '';
+    return '<a href="#/' + n.id + '" class="' + on + '" onclick="closeSide()">' + icon(n.icon, 17) + '<span>' + n.label + '</span></a>';
+  }).join('');
+  $('#nav').innerHTML = html;
+}
+function closeSide(){ if (window.innerWidth <= 820) $('#side').classList.remove('open'); }
+
+function render(){
+  var hash = location.hash.slice(2) || 'dashboard';
+  currentRoute = hash;
+  var parts = hash.split('/');
+  var page = parts[0], arg = parts[1];
+  renderNav();
+  var v = $('#view');
+  try {
+    if (page === 'dashboard') viewDashboard(v);
+    else if (page === 'bots') viewBots(v);
+    else if (page === 'create') viewCreate(v);
+    else if (page === 'studio') viewStudio(v, arg);
+    else if (page === 'conversations') viewConversations(v, arg);
+    else if (page === 'knowledge') viewKnowledge(v);
+    else if (page === 'models') viewModels(v);
+    else if (page === 'voicevideo') viewVoiceVideo(v);
+    else if (page === 'deploy') viewDeploy(v);
+    else if (page === 'integrations') viewIntegrations(v);
+    else if (page === 'workflows') viewWorkflows(v);
+    else if (page === 'analytics') viewAnalytics(v);
+    else if (page === 'team') viewTeam(v);
+    else if (page === 'billing') viewBilling(v);
+    else if (page === 'settings') viewSettings(v);
+    else viewDashboard(v);
+  } catch (err) {
+    console.error(err);
+    v.innerHTML = '<div class="card"><h2>Something went wrong</h2><p class="muted small">' + esc(err.message) + '</p></div>';
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---------------------------- toast / modal ---------------------------- */
+var toastTimer = null;
+function toast(msg, kind){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = ''; }, 2600);
+}
+function openModal(html){
+  var root = $('#modalRoot');
+  root.innerHTML = '<div class="modal-back" onclick="closeModal()"></div><div class="modal" role="dialog" aria-modal="true">' + html + '</div>';
+  root.classList.add('open');
+}
+function closeModal(){ $('#modalRoot').classList.remove('open'); $('#modalRoot').innerHTML = ''; }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
+
+/* ---------------------------- search ---------------------------- */
+function searchBots(q){
+  var res = $('#searchRes');
+  q = q.trim().toLowerCase();
+  if (!q) { res.innerHTML = ''; return; }
+  var hits = state.bots.filter(function(b){ return (b.name + ' ' + b.description).toLowerCase().indexOf(q) > -1; });
+  var pages = NAV.filter(function(n){ return n.label.toLowerCase().indexOf(q) > -1; });
+  var html = hits.map(function(b){
+    return '<button onmousedown="go(\'studio/' + b.id + '\')">' + esc(b.name) + ' <span class="muted">· bot</span></button>';
+  }).join('');
+  html += pages.map(function(p){
+    return '<button onmousedown="go(\'' + p.id + '\')">' + esc(p.label) + ' <span class="muted">· page</span></button>';
+  }).join('');
+  res.innerHTML = html || '<button disabled style="color:var(--muted)">No matches</button>';
+}
+/* =====================================================================
+   Offline reply engine (prototype only — no model provider connected)
+   ===================================================================== */
+function retrieve(bot, q){
+  var qt = tokens(q);
+  if (!qt.length) return null;
+  var best = null;
+  (bot.knowledge || []).forEach(function(src){
+    (src.chunks || []).forEach(function(ch){
+      var ct = tokens(ch);
+      var hit = 0;
+      qt.forEach(function(w){
+        if (ct.indexOf(w) > -1 || ct.some(function(c){ return c.length >= 3 && (c.indexOf(w) === 0 || w.indexOf(c) === 0); })) hit++;
+      });
+      var score = hit / qt.length;
+      if (hit >= 1 && (!best || score > best.score)) best = { score: score, hit: hit, text: ch, title: src.title };
+    });
+  });
+  if (best && (best.score >= 0.34 || best.hit >= 2)) return best;
+  return null;
+}
+
+function scoreTokens(qt, ct){
+  if (!qt.length || !ct.length) return 0;
+  var hit = 0;
+  qt.forEach(function(w){
+    if (ct.indexOf(w) > -1 || ct.some(function(c){ return c.length >= 3 && (c.indexOf(w) === 0 || w.indexOf(c) === 0); })) hit++;
+  });
+  return hit / qt.length;
+}
+
+/* ---------- what the bot has learned so far ---------- */
+function findLearned(bot, q){
+  var qt = tokens(q);
+  if (!qt.length || !bot.learning) return null;
+  var best = null;
+  (bot.learning.learned || []).forEach(function(it){
+    var s = scoreTokens(qt, it.tokens || []);
+    if (s >= 0.5 && (!best || s > best.score)) best = { score: s, item: it };
+  });
+  return best;
+}
+
+function demoReply(bot, q){
+  var text = String(q || '').trim();
+  var low = text.toLowerCase();
+
+  var lr = findLearned(bot, text);
+  if (lr) return { text: lr.item.a, sources: [lr.item.title || 'Learned answer'], kind: 'learned' };
+
+  var r = retrieve(bot, text);
+  if (r) return { text: r.text, sources: [r.title], kind: 'knowledge' };
+
+  if (/^(hi|hello|hey|namaste|good (morning|evening|afternoon))\b/.test(low)) {
+    return { text: bot.welcome || ('Hi! I am ' + bot.name + '. How can I help?'), sources: [], kind: 'intent' };
+  }
+  if (/(who are you|what are you|about you|your name)\b/.test(low)) {
+    return { text: 'I am ' + bot.name + '. ' + (bot.description || 'I answer questions using my knowledge sources.'), sources: [], kind: 'intent' };
+  }
+  if (/(what can you do|help me|features|capabilities)/.test(low)) {
+    var s = (bot.suggestions || []).length ? ' I can help with things like: ' + bot.suggestions.join(', ') + '.' : '';
+    return { text: 'I am a ' + (bot.personality || 'friendly').toLowerCase() + ' assistant. ' + (bot.description || '') + s, sources: [], kind: 'intent' };
+  }
+  if (/(human|agent|person|representative|talk to someone)/.test(low)) {
+    return { text: 'I can hand this over to a human agent. Human handover is a workflow node in this prototype — add a Handover node in Workflows to route this conversation.', sources: [], kind: 'intent' };
+  }
+  if (/(thank|thanks|bye|goodbye)/.test(low)) {
+    return { text: 'Happy to help. Come back any time!', sources: [], kind: 'intent' };
+  }
+  return {
+    text: 'I could not find that in my knowledge sources yet. ' +
+      ((bot.knowledge || []).length ? 'Try rephrasing, or add a source in Knowledge Base.' : 'This bot has no knowledge sources yet — add one in Knowledge Base so I can answer from it.'),
+    sources: [], kind: 'none'
+  };
+}
+
+/* =====================================================================
+   CONTINUOUS LEARNING
+   Every user input is logged. Matched questions reinforce the source that
+   answered them, unanswered questions go to a queue, and answers the user
+   approves become learned answers that are used before anything else.
+   ===================================================================== */
+function addLearnedQA(bot, q, a, title){
+  var L = bot.learning;
+  var key = String(q).toLowerCase().trim();
+  var exists = L.learned.some(function(l){ return l.type === 'qa' && String(l.q).toLowerCase().trim() === key; });
+  if (exists) return false;
+  L.learned.unshift({ id: uid('l'), type: 'qa', q: String(q).slice(0, 200), a: String(a),
+    title: title || 'Learned answer', tokens: tokens(q), ts: Date.now() });
+  if (L.learned.length > 30) L.learned.length = 30;
+  logActivity('Learned a new answer for ' + bot.name, 'spark');
+  return true;
+}
+
+function addAlias(bot, q, r){
+  var L = bot.learning;
+  var key = String(q).toLowerCase().trim();
+  if (L.learned.some(function(l){ return String(l.q).toLowerCase().trim() === key; })) return;
+  L.learned.unshift({ id: uid('l'), type: 'alias', q: String(q).slice(0, 200), a: r.text,
+    title: (r.sources && r.sources[0]) || 'Knowledge source', tokens: tokens(q), ts: Date.now() });
+  if (L.learned.length > 30) L.learned.length = 30;
+}
+
+function queueUnanswered(bot, q){
+  var L = bot.learning;
+  var norm = String(q).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  if (!norm) return;
+  var found = L.unanswered.find(function(u){ return u.norm === norm; });
+  if (found) { found.count++; found.ts = Date.now(); return; }
+  L.unanswered.unshift({ id: uid('u'), q: String(q).slice(0, 200), norm: norm, count: 1, ts: Date.now() });
+  if (L.unanswered.length > 30) L.unanswered.length = 30;
+}
+
+function refreshLearnedPrompts(bot){
+  var L = bot.learning;
+  if (!L.learnPrompts) { L.prompts = []; return; }
+  var counts = {};
+  L.log.forEach(function(l){
+    var k = String(l.q || '').trim();
+    if (k.length < 4) return;
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  L.prompts = Object.keys(counts).filter(function(k){ return counts[k] >= 2; })
+    .sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, 4);
+}
+
+function recordInteraction(bot, q, r){
+  var L = bot.learning;
+  if (!L || !L.enabled) return;
+  var matched = (r.kind === 'knowledge' || r.kind === 'learned');
+  L.stats.inputs++;
+  if (matched) L.stats.matched++;
+  L.log.unshift({ q: String(q).slice(0, 200), kind: r.kind, ts: Date.now() });
+  if (L.log.length > 80) L.log.length = 80;
+
+  if (r.kind === 'knowledge' && L.mode === 'auto') addAlias(bot, q, r);
+  if (r.kind === 'none') queueUnanswered(bot, q);
+  if (L.learnPrompts && L.mode === 'auto') refreshLearnedPrompts(bot);
+  save();
+}
+
+function replyFor(bot, q){
+  var r = demoReply(bot, q);
+  recordInteraction(bot, q, r);
+  return r;
+}
+
+/* =====================================================================
+   Small chart helper
+   ===================================================================== */
+function dailySeries(days){
+  var out = [];
+  var now = new Date();
+  for (var i = days - 1; i >= 0; i--) {
+    var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    var k = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    var rec = state.daily[k] || {};
+    out.push({ label: String(dt.getDate()), value: rec.messages || 0, date: k });
+  }
+  return out;
+}
+
+function lineChart(points){
+  var W = 640, H = 220, padL = 34, padR = 14, padT = 14, padB = 28;
+  var vals = points.map(function(p){ return p.value; });
+  var max = Math.max.apply(null, vals.concat([4]));
+  var innerW = W - padL - padR, innerH = H - padT - padB;
+  var stepX = points.length > 1 ? innerW / (points.length - 1) : innerW;
+  var coords = points.map(function(p, i){
+    var x = padL + i * stepX;
+    var y = padT + innerH - (p.value / max) * innerH;
+    return { x: x, y: y, p: p };
+  });
+  var line = coords.map(function(c){ return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ');
+  var area = 'M' + padL + ',' + (padT + innerH) + ' ' + coords.map(function(c){ return 'L' + c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + ' L' + (padL + innerW) + ',' + (padT + innerH) + ' Z';
+  var grid = [0, 0.25, 0.5, 0.75, 1].map(function(f){
+    var y = padT + innerH - f * innerH;
+    return '<line class="grid-l" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>' +
+      '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + Math.round(max * f) + '</text>';
+  }).join('');
+  var xlabels = coords.filter(function(c, i){ return i % Math.ceil(points.length / 7) === 0 || i === points.length - 1; })
+    .map(function(c){ return '<text x="' + c.x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + c.p.label + '</text>'; }).join('');
+  var dots = coords.map(function(c){
+    return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="3" fill="#6d4df6"><title>' + c.p.date + ': ' + c.p.value + '</title></circle>';
+  }).join('');
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Daily messages chart">' +
+    grid +
+    '<path d="' + area + '" fill="rgba(109,77,246,.12)"/>' +
+    '<polyline points="' + line + '" fill="none" stroke="#6d4df6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+    dots + xlabels + '</svg>';
+}
+
+/* =====================================================================
+   DASHBOARD
+   ===================================================================== */
+function viewDashboard(v){
+  var bots = state.bots;
+  var published = bots.filter(function(b){ return b.status === 'published'; }).length;
+  var series = dailySeries(14);
+  var total14 = series.reduce(function(a, b){ return a + b.value; }, 0);
+
+  var stats = [
+    { label: 'Total Bots', value: bots.length, sub: published + ' published', icon: 'bot', bg: '#e9e4ff', fg: '#6d4df6' },
+    { label: 'Conversations', value: state.conversations.length, sub: 'saved in this browser', icon: 'chat', bg: '#e3f2ff', fg: '#2b7cd3' },
+    { label: 'Messages', value: state.usage.messages, sub: 'sent from the preview', icon: 'spark', bg: '#fdeee6', fg: '#e0642a' },
+    { label: 'Voice / Video sessions', value: state.usage.voiceSessions + state.usage.videoSessions,
+      sub: state.usage.voiceSessions + ' voice · ' + state.usage.videoSessions + ' video', icon: 'mic', bg: '#e4f7ef', fg: '#0f9d58' }
+  ];
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Welcome back, Denny!</h1>' +
+      '<p>Your AI Bot Studio prototype is ready. Create, edit and test bots — everything is saved in this browser.</p></div>' +
+      '<button class="btn primary" onclick="go(\'create\')">' + icon('plus', 16) + ' Create Bot</button></div>' +
+
+    '<div class="grid g4" style="margin-bottom:14px">' +
+      stats.map(function(s){
+        return '<div class="stat"><div class="ico" style="background:' + s.bg + ';color:' + s.fg + '">' + icon(s.icon, 20) + '</div>' +
+          '<div><b>' + s.value + '</b><small>' + esc(s.label) + '</small><div class="small muted">' + esc(s.sub) + '</div></div></div>';
+      }).join('') +
+    '</div>' +
+
+    '<div class="grid g2" style="margin-bottom:14px">' +
+      '<div class="card"><div class="card-head"><h2>Bot performance — messages, last 14 days</h2>' +
+        '<span class="tag">' + total14 + ' total</span></div>' +
+        (total14 ? lineChart(series) : '<div class="empty"><b>No activity yet</b>Open a bot in the Live Editor and send a message in the preview. Real usage will appear here.</div>') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>Recent activity</h2><span class="muted small">' + state.activity.length + ' event' + (state.activity.length === 1 ? '' : 's') + '</span></div>' +
+        (state.activity.length ? '<div class="list">' + state.activity.slice(0, 7).map(function(a){
+          return '<div class="list-row"><span class="tag info">' + icon(a.icon, 13) + '</span><div class="grow"><b>' + esc(a.text) + '</b>' +
+            '<small>' + timeAgo(a.ts) + '</small></div></div>';
+        }).join('') + '</div>' : '<div class="empty"><b>Nothing yet</b>Actions you take will be listed here.</div>') +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card"><div class="card-head"><h2>Your bots</h2>' +
+      '<button class="btn sm" onclick="go(\'bots\')">View all</button></div>' +
+      (bots.length ? '<div class="grid g-auto">' + bots.slice(0, 4).map(botCardHTML).join('') + '</div>'
+        : '<div class="empty"><b>No bots yet</b>Create your first bot to get started.</div>') +
+    '</div>';
+}
+
+function botCardHTML(b){
+  var t = b.theme || defaultTheme();
+  return '<div class="bot-card" onclick="go(\'studio/' + b.id + '\')">' +
+    '<div class="top"><div class="av" style="background:linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ')">' + icon('bot', 20) + '</div>' +
+    '<div style="min-width:0"><b style="display:block;font-size:14px">' + esc(b.name) + '</b>' +
+    '<span class="tag ' + (b.status === 'published' ? 'ok' : 'warn') + '">' + (b.status === 'published' ? 'Published' : 'Draft') + '</span></div></div>' +
+    '<div class="desc">' + esc(b.description || 'No description yet.') + '</div>' +
+    '<div class="foot"><span class="tag">' + icon('book', 12) + ' ' + b.knowledge.length + ' sources</span>' +
+    (b.voice ? '<span class="tag">' + icon('mic', 12) + ' Voice</span>' : '') +
+    (b.video ? '<span class="tag">' + icon('video', 12) + ' Video</span>' : '') +
+    '<span class="muted small" style="margin-left:auto">' + timeAgo(b.updatedAt) + '</span></div></div>';
+}
+
+/* =====================================================================
+   MY BOTS
+   ===================================================================== */
+function viewBots(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>My Bots</h1><p>' + state.bots.length + ' bot' + (state.bots.length === 1 ? '' : 's') + ' in this workspace.</p></div>' +
+    '<button class="btn primary" onclick="go(\'create\')">' + icon('plus', 16) + ' Create Bot</button></div>' +
+    (state.bots.length ? '<div class="grid g-auto">' + state.bots.map(function(b){
+      return botCardHTML(b);
+    }).join('') + '</div>' +
+    '<div class="card" style="margin-top:16px"><h3>Manage</h3><div class="list">' +
+      state.bots.map(function(b){
+        return '<div class="list-row"><div class="grow"><b>' + esc(b.name) + '</b><small>' + (b.status === 'published' ? 'Published ' + timeAgo(b.publishedAt) : 'Draft — never published') + '</small></div>' +
+          '<button class="btn sm" onclick="go(\'studio/' + b.id + '\')">' + icon('edit', 13) + ' Edit</button>' +
+          '<button class="btn sm" onclick="duplicateBot(\'' + b.id + '\')">' + icon('copy', 13) + ' Duplicate</button>' +
+          '<button class="btn sm" onclick="exportBot(\'' + b.id + '\')">' + icon('download', 13) + ' Export</button>' +
+          '<button class="btn sm danger" onclick="deleteBot(\'' + b.id + '\')">' + icon('trash', 13) + '</button></div>';
+      }).join('') + '</div></div>'
+    : '<div class="empty"><b>No bots yet</b>Create a bot from a description or a template.</div>');
+}
+
+function duplicateBot(id){
+  var b = state.bots.find(function(x){ return x.id === id; });
+  if (!b) return;
+  var copy = JSON.parse(JSON.stringify(b));
+  copy.id = uid('bot'); copy.name = b.name + ' (copy)'; copy.status = 'draft'; copy.published = null; copy.publishedAt = null;
+  copy.versions = []; copy.createdAt = Date.now(); copy.updatedAt = Date.now();
+  state.bots.unshift(copy);
+  logActivity('Duplicated ' + b.name, 'copy'); save(); render();
+  toast('Bot duplicated');
+}
+function deleteBot(id){
+  var b = state.bots.find(function(x){ return x.id === id; });
+  if (!b) return;
+  openModal('<div class="modal-head"><div><h2>Delete ' + esc(b.name) + '?</h2><p class="muted small">This removes the bot and its knowledge sources from this browser. It cannot be undone.</p></div></div>' +
+    '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button class="btn danger" onclick="confirmDeleteBot(\'' + id + '\')">Delete bot</button></div>');
+}
+function confirmDeleteBot(id){
+  state.bots = state.bots.filter(function(x){ return x.id !== id; });
+  state.conversations = state.conversations.filter(function(c){ return c.botId !== id; });
+  logActivity('Deleted a bot', 'trash'); save(); closeModal(); go('bots'); toast('Bot deleted');
+}
+function exportBot(id){
+  var b = state.bots.find(function(x){ return x.id === id; });
+  if (!b) return;
+  downloadFile(safeName(b.name) + '.bot.json', JSON.stringify(b, null, 2));
+  toast('Bot configuration exported');
+}
+function safeName(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bot'; }
+function downloadFile(name, text, type){
+  var blob = new Blob([text], { type: type || 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+
+/* =====================================================================
+   CREATE BOT
+   ===================================================================== */
+var createState = { step: 1, text: '', draft: null };
+
+var TEMPLATES = [
+  { id: 'support', label: 'Customer Support', icon: 'chat', name: 'Customer Support Bot',
+    description: 'Answers product, order and refund questions for an online store.',
+    personality: 'Friendly & Helpful',
+    instructions: 'You are a friendly customer support assistant. Answer order, shipping and refund questions clearly and politely. If you are unsure, say so and offer to connect the customer to a human agent.',
+    welcome: 'Hello! How can I help you today?',
+    suggestions: ['Track my order', 'Return a product', 'Talk to a human'],
+    knowledge: { title: 'Shipping & Delivery Policy', text: 'Standard delivery takes 3 to 5 working days across India.\n\nExpress delivery is available for an extra Rs 99 and arrives in 1 to 2 working days.\n\nOrders above Rs 999 ship free.' } },
+  { id: 'education', label: 'Education', icon: 'book', name: 'Study Tutor Bot',
+    description: 'Explains school topics step by step for students.',
+    personality: 'Empathetic',
+    instructions: 'You are a patient tutor. Explain one step at a time, use simple examples, and ask a short check question at the end of each explanation.',
+    welcome: 'Hi! Which topic shall we study today?',
+    suggestions: ['Explain photosynthesis', 'Give me a maths sum', 'Quiz me'],
+    knowledge: { title: 'Course Notes', text: 'Photosynthesis is the process by which green plants use sunlight to make food from carbon dioxide and water. It takes place in the chloroplasts and releases oxygen.' } },
+  { id: 'ecommerce', label: 'E-commerce', icon: 'card', name: 'Shop Assistant',
+    description: 'Helps shoppers find products, sizes and offers.',
+    personality: 'Friendly & Helpful',
+    instructions: 'You are a shopping assistant. Recommend products from the catalogue, mention price and size options, and never invent stock that is not in your knowledge sources.',
+    welcome: 'Welcome! Looking for something special today?',
+    suggestions: ['Show new arrivals', 'What is on offer?', 'Check my order'],
+    knowledge: { title: 'Product Catalogue', text: 'Cotton kurta set: Rs 1,499, sizes S to XXL.\n\nLinen shirt: Rs 999, sizes M to XL.\n\nFestive offer: 20% off on orders above Rs 2,000 until 31 December.' } },
+  { id: 'travel', label: 'Travel', icon: 'globe', name: 'Travel Assistant',
+    description: 'Suggests trips, stays and local transport.',
+    personality: 'Playful',
+    instructions: 'You are a travel planner. Suggest places, rough budgets in rupees and how to get around. Ask for dates and the number of travellers when you need them.',
+    welcome: 'Namaste! Where would you like to go next?',
+    suggestions: ['Plan a 3-day trip', 'Best time to visit', 'Budget for two'],
+    knowledge: { title: 'Destination Notes', text: 'Hampi is best visited from November to February. Ruins are open from 6 am to 6 pm. Allow two full days and hire a bicycle to cover the sites.' } },
+  { id: 'health', label: 'Health Guide', icon: 'spark', name: 'Health Guide Bot',
+    description: 'Shares general wellness information with clear disclaimers.',
+    personality: 'Empathetic',
+    instructions: 'You give general wellness information only. Never diagnose or prescribe. Always suggest consulting a qualified doctor for personal symptoms.',
+    welcome: 'Hello. I can share general wellness information. For personal symptoms, please see a doctor.',
+    suggestions: ['Tips for better sleep', 'Daily water intake', 'When to see a doctor'],
+    knowledge: { title: 'General Wellness', text: 'Most adults need 7 to 9 hours of sleep a night. Drinking water through the day helps avoid tiredness and headaches. See a doctor if a symptom lasts more than a week.' } },
+  { id: 'hr', label: 'HR', icon: 'users', name: 'HR Assistant',
+    description: 'Answers leave, payroll and policy questions for employees.',
+    personality: 'Professional',
+    instructions: 'You are an HR assistant. Answer leave, payroll and policy questions from the handbook. Point employees to the HR desk for personal cases.',
+    welcome: 'Hello! Ask me about leave, payroll or company policy.',
+    suggestions: ['How many leave days?', 'Payslip date', 'Work from home policy'],
+    knowledge: { title: 'Leave Policy', text: 'Employees get 18 days of paid leave a year, plus 10 public holidays.\n\nLeave requests should be filed at least 3 days in advance.\n\nPayslips are released on the 1st of every month.' } },
+  { id: 'it', label: 'IT Helpdesk', icon: 'shield', name: 'IT Helpdesk Bot',
+    description: 'Guides staff through common IT issues and tickets.',
+    personality: 'Technical Expert',
+    instructions: 'You are an IT helpdesk assistant. Give short numbered steps, ask for the exact error message, and raise a ticket when the issue is not resolved.',
+    welcome: 'IT Helpdesk here. What issue are you facing?',
+    suggestions: ['Reset my password', 'Wi-Fi not working', 'Raise a ticket'],
+    knowledge: { title: 'Common Fixes', text: 'To reset your password, open the self-service portal and choose Forgot password. The reset link expires in 15 minutes.\n\nIf Wi-Fi fails, restart the laptop and reconnect to the office network.' } },
+  { id: 'sales', label: 'Sales', icon: 'chart', name: 'Sales Assistant',
+    description: 'Qualifies leads and answers pricing questions.',
+    personality: 'Professional',
+    instructions: 'You are a sales assistant. Ask about the team size and use case, share pricing from the sources, and offer to book a demo call.',
+    welcome: 'Hi! Tell me about your team and I will suggest the right plan.',
+    suggestions: ['Show pricing', 'Book a demo', 'Compare plans'],
+    knowledge: { title: 'Pricing', text: 'Starter plan: Rs 999 a month for up to 3 bots.\n\nGrowth plan: Rs 2,999 a month for up to 15 bots with team seats.\n\nEnterprise plan: custom pricing with SSO and a dedicated manager.' } },
+  { id: 'developer', label: 'Developer', icon: 'code', name: 'Developer Assistant',
+    description: 'Explains APIs, code snippets and error messages.',
+    personality: 'Technical Expert',
+    instructions: 'You are a developer assistant. Answer with a short code example first, then a one-line explanation. Ask for the language and version when it is missing.',
+    welcome: 'Hey developer! Paste an error or ask about the API.',
+    suggestions: ['Show the API example', 'Explain this error', 'Rate limits'],
+    knowledge: { title: 'API Reference', text: 'Send a POST request to /v1/chat with a JSON body containing bot_id and message.\n\nThe API allows 60 requests per minute per key. A 429 response means the limit was reached.' } }
+];
+
+function templateFor(text){
+  var t = text.toLowerCase();
+  var map = [
+    [/support|refund|order|complain|ticket|help ?desk|it |password|wifi/i, 'support'],
+    [/teach|tutor|learn|student|course|exam|school|study/i, 'education'],
+    [/shop|store|product|sell|ecommerce|e-commerce|cart|buy/i, 'ecommerce'],
+    [/travel|trip|hotel|flight|tour|visit|destination/i, 'travel'],
+    [/health|doctor|wellness|fitness|diet|medical|sleep/i, 'health'],
+    [/hr|leave|payroll|employee|onboard|recruit|policy/i, 'hr'],
+    [/sales|lead|crm|pricing|demo|deal/i, 'sales'],
+    [/code|developer|api|program|bug|software|tech/i, 'developer']
+  ];
+  for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return TEMPLATES.find(function(x){ return x.id === map[i][1]; });
+  return null;
+}
+
+var NAME_STOP = { a:1, an:1, the:1, and:1, or:1, for:1, to:1, of:1, in:1, on:1, with:1, my:1, our:1, your:1, that:1, which:1, who:1, me:1, is:1, are:1, can:1, will:1, it:1, its:1, from:1, about:1, answers:1, answer:1, helps:1, help:1, handles:1, handle:1, gives:1, give:1, provides:1, provide:1, tells:1, tell:1, manages:1, manage:1, guides:1, guide:1, assists:1, assist:1, that:1, this:1 };
+
+function nameFromText(text){
+  var t = String(text || '').trim();
+  t = t.replace(/^i\s+(want|need|would like)\s+(to\s+(build|create|make)\s+)?/i, '');
+  t = t.replace(/^(please\s+)?(create|build|make|design)\s+/i, '');
+  t = t.replace(/^(a|an)\s+(bot|chatbot|assistant|agent)\s+(that|which|who|to|for)\s+/i, '');
+  t = t.replace(/^(bot|chatbot|assistant|agent)\s+(that|which|who|to|for)\s+/i, '');
+  var words = t.replace(/[^a-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(function(w){ return w && !NAME_STOP[w.toLowerCase()]; }).slice(0, 3);
+  if (!words.length) return '';
+  var name = words.join(' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+  if (!/bot$/i.test(name)) name += ' Bot';
+  return name;
+}
+
+function generateDraft(text){
+  var tpl = templateFor(text) || TEMPLATES[0];
+  var cleaned = text.trim();
+  var name = nameFromText(cleaned) || tpl.name;
+  var desc = cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : tpl.description;
+  if (desc.length > 160) desc = desc.slice(0, 157) + '…';
+  return {
+    name: name, description: desc, personality: tpl.personality,
+    instructions: tpl.instructions + (cleaned ? '\n\nContext from the user: ' + cleaned : ''),
+    welcome: tpl.welcome,
+    suggestions: tpl.suggestions.slice(),
+    knowledge: tpl.knowledge ? { title: tpl.knowledge.title, text: tpl.knowledge.text } : null,
+    templateId: tpl.id
+  };
+}
+
+function viewCreate(v){
+  if (createState.step === 1) {
+    v.innerHTML =
+      '<div class="page-head"><div><h1>Create a Bot</h1><p>Describe your bot in a sentence, or start from a template. Every generated field stays editable.</p></div></div>' +
+      '<div class="card">' +
+        '<label class="fld">Describe your bot' +
+          '<textarea id="createText" rows="4" placeholder="e.g. A bot that answers delivery and refund questions for my online store">' + esc(createState.text) + '</textarea></label>' +
+        '<div class="row wrap" style="margin-top:12px">' +
+          '<button class="btn primary" onclick="createGenerate()">' + icon('spark', 16) + ' Generate bot configuration</button>' +
+          '<button class="btn" onclick="createManual()">Skip — set it up manually</button>' +
+        '</div>' +
+        '<p class="small muted" style="margin-top:10px">Generation runs fully offline in this prototype using templates and keyword matching. No model provider is connected.</p>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>Or start from a template</h2><span class="muted small">' + TEMPLATES.length + ' templates</span></div>' +
+        '<div class="grid g-auto">' + TEMPLATES.map(function(t){
+          return '<div class="bot-card" onclick="createFromTemplate(\'' + t.id + '\')">' +
+            '<div class="top"><div class="av" style="background:linear-gradient(135deg,#6d4df6,#3b82f6)">' + icon(t.icon, 19) + '</div>' +
+            '<div><b style="font-size:13.5px">' + esc(t.label) + '</b><div class="small muted">' + esc(t.name) + '</div></div></div>' +
+            '<div class="desc">' + esc(t.description) + '</div></div>';
+        }).join('') + '</div>' +
+      '</div>';
+    return;
+  }
+
+  var d = createState.draft;
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Review your bot</h1><p>Edit anything below. You can change all of it later in the Live Editor.</p></div>' +
+      '<button class="btn" onclick="createBack()">' + icon('undo', 15) + ' Back</button></div>' +
+    '<div class="card"><div class="stack">' +
+      '<label class="fld">Bot name<input type="text" id="cName" value="' + esc(d.name) + '"></label>' +
+      '<label class="fld">Description<textarea id="cDesc" rows="2">' + esc(d.description) + '</textarea></label>' +
+      '<div class="grid g2">' +
+        '<label class="fld">Personality<select id="cPers">' + PERSONALITIES.map(function(p){
+          return '<option' + (p === d.personality ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fld">Welcome message<input type="text" id="cWelcome" value="' + esc(d.welcome) + '"></label>' +
+      '</div>' +
+      '<label class="fld">System instructions<textarea id="cInstr" rows="5">' + esc(d.instructions) + '</textarea></label>' +
+      '<label class="fld">Suggested prompts (comma separated)<input type="text" id="cSugg" value="' + esc((d.suggestions || []).join(', ')) + '"></label>' +
+      (d.knowledge ? '<div class="card" style="background:var(--surface-2)"><h3>' + icon('book', 14) + ' Starter knowledge: ' + esc(d.knowledge.title) + '</h3>' +
+        '<p class="small muted" style="margin-top:6px">' + esc(d.knowledge.text.slice(0, 220)) + (d.knowledge.text.length > 220 ? '…' : '') + '</p></div>' : '') +
+    '</div>' +
+    '<div class="row wrap" style="margin-top:14px">' +
+      '<button class="btn primary" onclick="createSave()">' + icon('check', 16) + ' Create bot & open Live Editor</button>' +
+      '<button class="btn" onclick="createBack()">Back</button>' +
+    '</div></div>';
+}
+
+function createGenerate(){
+  var t = $('#createText').value.trim();
+  if (!t) { toast('Describe your bot first, or pick a template', 'warn'); return; }
+  createState.text = t;
+  createState.draft = generateDraft(t);
+  createState.step = 2;
+  render();
+}
+function createManual(){
+  createState.text = '';
+  createState.draft = generateDraft('');
+  createState.draft.name = 'New Bot';
+  createState.draft.description = '';
+  createState.draft.knowledge = null;
+  createState.step = 2;
+  render();
+}
+function createFromTemplate(id){
+  var t = TEMPLATES.find(function(x){ return x.id === id; });
+  if (!t) return;
+  createState.text = t.description;
+  createState.draft = generateDraft(t.description);
+  createState.draft.name = t.name;
+  createState.draft.description = t.description;
+  createState.step = 2;
+  render();
+}
+function createBack(){ createState.step = 1; render(); }
+function createSave(){
+  var d = createState.draft;
+  var bot = makeBot({
+    name: $('#cName').value.trim() || 'New Bot',
+    description: $('#cDesc').value.trim(),
+    personality: $('#cPers').value,
+    instructions: $('#cInstr').value.trim(),
+    welcome: $('#cWelcome').value.trim() || 'Hi! How can I help you today?',
+    suggestions: $('#cSugg').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean)
+  });
+  if (d.knowledge) addKnowledgeSource(bot, d.knowledge.title, d.knowledge.text, 'text');
+  state.bots.unshift(bot);
+  logActivity('Created ' + bot.name, 'bot');
+  save();
+  createState = { step: 1, text: '', draft: null };
+  go('studio/' + bot.id);
+  toast('Bot created — draft only, not published');
+}
+/* =====================================================================
+   LIVE BUILD STUDIO
+   ===================================================================== */
+var studio = { botId: null, tab: 'content', device: 'desktop', viewMode: 'draft',
+  history: [], hIndex: -1, pvMessages: [], pvConvId: null, saveTimer: null,
+  streaming: false, lastPushLabel: '', lastPushAt: 0 };
+
+var Studio = {
+  bot: function(){ return state.bots.find(function(b){ return b.id === studio.botId; }); },
+  pvBot: function(){
+    var b = Studio.bot();
+    if (studio.viewMode === 'published' && b.published) return b.published;
+    return b;
+  },
+  snap: function(){ return JSON.stringify(Studio.bot()); },
+  commit: function(label, rerenderPanel){
+    var b = Studio.bot(); if (!b) return;
+    b.updatedAt = Date.now();
+    var now = Date.now();
+    if (studio.lastPushLabel === label && now - studio.lastPushAt < 1200 && studio.hIndex >= 0) {
+      studio.history[studio.hIndex] = { label: label, snap: Studio.snap() };
+    } else {
+      studio.history = studio.history.slice(0, studio.hIndex + 1);
+      studio.history.push({ label: label, snap: Studio.snap() });
+      if (studio.history.length > 60) { studio.history.shift(); }
+      studio.hIndex = studio.history.length - 1;
+    }
+    studio.lastPushLabel = label; studio.lastPushAt = now;
+    autosave();
+    renderPreview();
+    updateStudioHead();
+    if (rerenderPanel) renderPanel();
+  },
+  undo: function(){
+    if (studio.hIndex <= 0) return;
+    studio.hIndex--;
+    Studio.restore(studio.history[studio.hIndex].snap);
+  },
+  redo: function(){
+    if (studio.hIndex >= studio.history.length - 1) return;
+    studio.hIndex++;
+    Studio.restore(studio.history[studio.hIndex].snap);
+  },
+  restore: function(snap){
+    var i = state.bots.findIndex(function(b){ return b.id === studio.botId; });
+    if (i < 0) return;
+    state.bots[i] = JSON.parse(snap);
+    state.bots[i].id = studio.botId;
+    save();
+    studio.lastPushLabel = '';
+    renderStudioAll();
+  }
+};
+
+function autosave(){
+  clearTimeout(studio.saveTimer);
+  var el = document.getElementById('saveState');
+  if (el) el.textContent = 'Saving…';
+  studio.saveTimer = setTimeout(function(){
+    save();
+    var e2 = document.getElementById('saveState');
+    if (e2) e2.textContent = 'All changes saved';
+  }, 400);
+}
+
+function updateStudioHead(){
+  var el = document.getElementById('saveState');
+  var b = Studio.bot();
+  if (!b) return;
+  var u = document.getElementById('undoBtn'), r = document.getElementById('redoBtn');
+  if (u) u.disabled = studio.hIndex <= 0;
+  if (r) r.disabled = studio.hIndex >= studio.history.length - 1;
+  var st = document.getElementById('statusTag');
+  if (st) {
+    st.className = 'tag ' + (b.status === 'published' ? 'ok' : 'warn');
+    st.textContent = b.status === 'published' ? 'Published ' + timeAgo(b.publishedAt) : 'Draft';
+  }
+}
+
+function viewStudio(v, id){
+  if (!id) {
+    if (!state.bots.length) {
+      v.innerHTML = '<div class="page-head"><h1>Live Editor</h1></div><div class="empty"><b>No bot to edit yet</b>' +
+        '<button class="btn primary" onclick="go(\'create\')">Create your first bot</button></div>';
+      return;
+    }
+    location.hash = '#/studio/' + state.bots[0].id;
+    return;
+  }
+  var bot = state.bots.find(function(b){ return b.id === id; });
+  if (!bot) { v.innerHTML = '<div class="empty"><b>Bot not found</b>It may have been deleted.</div>'; return; }
+
+  if (studio.botId !== id) {
+    studio.botId = id;
+    studio.tab = 'content';
+    studio.device = 'desktop';
+    studio.viewMode = 'draft';
+    studio.history = [{ label: 'opened', snap: JSON.stringify(bot) }];
+    studio.hIndex = 0;
+    studio.pvMessages = [{ role: 'bot', text: bot.welcome || 'Hi!', ts: Date.now(), sources: [] }];
+    studio.pvConvId = null;
+    studio.streaming = false;
+    studio.lastPushLabel = '';
+  }
+
+  v.innerHTML =
+    '<div class="studio">' +
+      '<div class="studio-head">' +
+        '<button class="btn sm" onclick="go(\'bots\')">' + icon('undo', 14) + ' Bots</button>' +
+        '<span class="name" id="studioName">' + esc(bot.name) + '</span>' +
+        '<span class="tag ' + (bot.status === 'published' ? 'ok' : 'warn') + '" id="statusTag">' + (bot.status === 'published' ? 'Published' : 'Draft') + '</span>' +
+        '<span class="muted small" id="saveState">All changes saved</span>' +
+        '<div class="row" style="margin-left:auto">' +
+          '<button class="btn sm" id="undoBtn" onclick="Studio.undo()" title="Undo">' + icon('undo', 14) + '</button>' +
+          '<button class="btn sm" id="redoBtn" onclick="Studio.redo()" title="Redo">' + icon('redo', 14) + '</button>' +
+          '<button class="btn sm' + (studio.viewMode === 'draft' ? ' primary' : '') + '" onclick="setViewMode(\'draft\')">Draft</button>' +
+          '<button class="btn sm' + (studio.viewMode === 'published' ? ' primary' : '') + '" onclick="setViewMode(\'published\')">Published</button>' +
+          '<button class="btn primary sm" onclick="publishBot()">' + icon('upload', 14) + ' Publish</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="studio-body">' +
+        '<div class="panel">' +
+          '<div class="tabs">' +
+            ['content', 'appearance', 'advanced', 'learning'].map(function(t){
+              return '<button class="' + (studio.tab === t ? 'on' : '') + '" onclick="setStudioTab(\'' + t + '\')">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="panel-body" id="panelBody"></div>' +
+        '</div>' +
+        '<div class="pv-wrap">' +
+          '<div class="row wrap" style="width:100%;justify-content:space-between">' +
+            '<div class="row small muted"><span class="tag ' + (studio.viewMode === 'published' ? 'ok' : 'info') + '">' +
+              (studio.viewMode === 'published' ? 'Previewing published version' : 'Previewing draft') + '</span></div>' +
+            '<div class="device-tools">' +
+              [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['mobile', 'Mobile']].map(function(d){
+                return '<button class="btn sm' + (studio.device === d[0] ? ' primary' : '') + '" onclick="setDevice(\'' + d[0] + '\')">' + d[1] + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="pv-frame ' + studio.device + '" id="pvFrame"><div id="pvHost" style="width:100%"></div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  renderPanel();
+  renderPreview();
+  updateStudioHead();
+}
+
+function renderStudioAll(){ viewStudio($('#view'), studio.botId); }
+function setStudioTab(t){ studio.tab = t; renderStudioAll(); }
+function setDevice(d){ studio.device = d; renderStudioAll(); }
+function setViewMode(m){
+  studio.viewMode = m;
+  var b = Studio.bot();
+  if (m === 'published' && !b.published) toast('This bot has no published version yet — publish it first', 'warn');
+  renderStudioAll();
+}
+
+function renderPanel(){
+  var el = document.getElementById('panelBody');
+  if (!el) return;
+  var bot = Studio.bot();
+  if (studio.tab === 'content') el.innerHTML = panelContent(bot);
+  else if (studio.tab === 'appearance') el.innerHTML = panelAppearance(bot);
+  else if (studio.tab === 'learning') el.innerHTML = panelLearning(bot);
+  else el.innerHTML = panelAdvanced(bot);
+}
+
+function field(label, value, handler, multiline, rows){
+  return '<label class="fld">' + esc(label) + (multiline
+    ? '<textarea rows="' + (rows || 3) + '" oninput="' + handler + '">' + esc(value) + '</textarea>'
+    : '<input type="text" value="' + esc(value) + '" oninput="' + handler + '">') + '</label>';
+}
+function swRow(label, sub, checked, handler){
+  return '<div class="switchrow"><span class="lbl">' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+    '<label class="switch"><input type="checkbox"' + (checked ? ' checked' : '') + ' onchange="' + handler + '"><span></span></label></div>';
+}
+
+function panelContent(bot){
+  return '<div class="stack">' +
+    field('Bot name', bot.name, 'setField(\'name\', this.value)') +
+    field('Description', bot.description, 'setField(\'description\', this.value)', true, 2) +
+    '<label class="fld">Personality<select onchange="setField(\'personality\', this.value)">' +
+      PERSONALITIES.map(function(p){ return '<option' + (p === bot.personality ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') +
+    '</select></label>' +
+    field('Welcome message', bot.welcome, 'setField(\'welcome\', this.value)') +
+    field('System instructions', bot.instructions, 'setField(\'instructions\', this.value)', true, 6) +
+    field('Suggested prompts (comma separated)', (bot.suggestions || []).join(', '), 'setSuggestions(this.value)') +
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<div class="card-head" style="margin-bottom:6px"><h3>' + icon('book', 14) + ' Knowledge sources</h3>' +
+      '<button class="btn sm" onclick="openAddSourceModal()">' + icon('plus', 13) + ' Add</button></div>' +
+      (bot.knowledge.length ? '<div class="list">' + bot.knowledge.map(function(s){
+        return '<div class="list-row"><div class="grow"><b>' + esc(s.title) + '</b><small>' + s.chunks.length + ' chunks · ' + s.chars + ' chars · ' + s.type + '</small></div>' +
+          '<button class="btn sm danger" onclick="removeSource(\'' + s.id + '\')">' + icon('trash', 13) + '</button></div>';
+      }).join('') + '</div>' : '<p class="small muted">No sources yet. Answers will fall back to the bot description and instructions.</p>') +
+    '</div>' +
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<h3 style="margin-bottom:4px">Channels</h3>' +
+      swRow('Voice chat', 'Microphone input and spoken replies', bot.voice, 'setField(\'voice\', this.checked)') +
+      swRow('Video chat', 'Camera session (needs permission)', bot.video, 'setField(\'video\', this.checked)') +
+      swRow('Multi-language', 'Show the language picker in the chat header', bot.multiLang, 'setField(\'multiLang\', this.checked)') +
+    '</div>' +
+  '</div>';
+}
+
+function panelAppearance(bot){
+  var t = bot.theme;
+  return '<div class="stack">' +
+    '<div><div class="fld" style="margin-bottom:6px">Theme presets</div><div class="row wrap">' +
+      THEME_PRESETS.map(function(p){
+        return '<button class="btn sm" onclick="applyPreset(\'' + p.id + '\')" style="border-color:' + (t.preset === p.id ? p.accent : 'var(--line)') + '">' +
+          '<span style="width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,' + p.accent + ',' + p.accent2 + ');display:inline-block"></span>' + esc(p.name) + '</button>';
+      }).join('') + '</div></div>' +
+    '<div class="grid g2">' +
+      '<label class="fld">Primary colour<input type="color" value="' + t.accent + '" oninput="setTheme(\'accent\', this.value)"></label>' +
+      '<label class="fld">Secondary colour<input type="color" value="' + t.accent2 + '" oninput="setTheme(\'accent2\', this.value)"></label>' +
+    '</div>' +
+    '<div class="grid g2">' +
+      '<label class="fld">Background style<select onchange="setTheme(\'bgMode\', this.value)">' +
+        BG_MODES.map(function(m){ return '<option value="' + m.id + '"' + (m.id === t.bgMode ? ' selected' : '') + '>' + m.name + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fld">Background colour<input type="color" value="' + t.bg + '" oninput="setTheme(\'bg\', this.value)"></label>' +
+    '</div>' +
+    '<label class="fld">Font<select onchange="setTheme(\'font\', this.value)">' +
+      FONTS.map(function(f){ return '<option value="' + f.id + '"' + (f.id === t.font ? ' selected' : '') + '>' + f.name + '</option>'; }).join('') + '</select></label>' +
+    '<label class="fld"><span id="lblFontSize">Font size — ' + t.fontSize + 'px</span><input type="range" min="12" max="18" value="' + t.fontSize + '" oninput="setTheme(\'fontSize\', +this.value);document.getElementById(\'lblFontSize\').textContent=\'Font size — \'+this.value+\'px\'"></label>' +
+    '<label class="fld"><span id="lblRadius">Corner radius — ' + t.radius + 'px</span><input type="range" min="0" max="26" value="' + t.radius + '" oninput="setTheme(\'radius\', +this.value);document.getElementById(\'lblRadius\').textContent=\'Corner radius — \'+this.value+\'px\'"></label>' +
+    '<label class="fld">Layout<select onchange="setTheme(\'layout\', this.value)">' +
+      LAYOUTS.map(function(l){ return '<option value="' + l.id + '"' + (l.id === t.layout ? ' selected' : '') + '>' + l.name + '</option>'; }).join('') + '</select></label>' +
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<h3 style="margin-bottom:4px">Components</h3>' +
+      swRow('Header bar', 'Bot name and online status', t.header, 'setTheme(\'header\', this.checked)') +
+      swRow('Bot avatar', 'Show the bot avatar beside replies', t.avatar, 'setTheme(\'avatar\', this.checked)') +
+      swRow('Suggested prompts', 'Chips above the composer', t.suggestions, 'setTheme(\'suggestions\', this.checked)') +
+      swRow('Footer', '“Powered by AI Bot Studio”', t.footer, 'setTheme(\'footer\', this.checked)') +
+    '</div>' +
+  '</div>';
+}
+
+function panelAdvanced(bot){
+  return '<div class="stack">' +
+    '<label class="fld">Model provider<select onchange="setField(\'model.provider\', this.value)">' +
+      '<option value="demo"' + (bot.model.provider === 'demo' ? ' selected' : '') + '>Offline demo engine (built in)</option>' +
+      '<option value="openai" disabled' + (bot.model.provider === 'openai' ? ' selected' : '') + '>OpenAI — not connected</option>' +
+      '<option value="anthropic" disabled' + (bot.model.provider === 'anthropic' ? ' selected' : '') + '>Anthropic — not connected</option>' +
+      '<option value="gemini" disabled' + (bot.model.provider === 'gemini' ? ' selected' : '') + '>Google Gemini — not connected</option>' +
+      '<option value="ollama" disabled' + (bot.model.provider === 'ollama' ? ' selected' : '') + '>Ollama (local) — not connected</option>' +
+    '</select></label>' +
+    '<p class="small muted">Only the offline demo engine answers in this prototype. Provider adapters need a backend to hold API keys safely — see AI Models.</p>' +
+    '<label class="fld"><span id="lblTemp">Temperature — ' + bot.model.temperature + '</span><input type="range" min="0" max="1" step="0.1" value="' + bot.model.temperature + '" oninput="setField(\'model.temperature\', +this.value);document.getElementById(\'lblTemp\').textContent=\'Temperature — \'+this.value"></label>' +
+    '<label class="fld">Context window<select onchange="setField(\'model.context\', +this.value)">' +
+      [2048, 4096, 8192, 16384, 32768].map(function(n){ return '<option' + (n === bot.model.context ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+    '</select></label>' +
+    '<label class="fld">Custom CSS (applies to the preview only)' +
+      '<textarea rows="4" class="mono" placeholder=".pv-body{background:#fff}" oninput="setField(\'customCss\', this.value)">' + esc(bot.customCss || '') + '</textarea></label>' +
+    '<p class="small muted">Sanitised: tags, @import, url() and javascript: are stripped before use.</p>' +
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<h3 style="margin-bottom:8px">Version history</h3>' +
+      (bot.versions.length ? '<div class="list">' + bot.versions.map(function(v){
+        return '<div class="list-row"><div class="grow"><b>' + esc(v.label) + '</b><small>' + new Date(v.ts).toLocaleString() + '</small></div>' +
+          '<button class="btn sm" onclick="restoreVersion(\'' + v.id + '\')">Restore</button></div>';
+      }).join('') + '</div>' : '<p class="small muted">No published versions yet.</p>') +
+    '</div>' +
+    '<div class="row wrap">' +
+      '<button class="btn sm" onclick="exportBot(\'' + bot.id + '\')">' + icon('download', 13) + ' Export bot JSON</button>' +
+      '<button class="btn sm" onclick="duplicateBot(\'' + bot.id + '\')">' + icon('copy', 13) + ' Duplicate</button>' +
+      '<button class="btn sm danger" onclick="deleteBot(\'' + bot.id + '\')">' + icon('trash', 13) + ' Delete</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ------------------------- field setters ------------------------- */
+function setField(path, value, rerenderPanel){
+  var bot = Studio.bot();
+  var parts = path.split('.');
+  var obj = bot;
+  for (var i = 0; i < parts.length - 1; i++) obj = obj[parts[i]];
+  obj[parts[parts.length - 1]] = value;
+  Studio.commit('edit:' + path, !!rerenderPanel);
+  var nm = document.getElementById('studioName');
+  if (nm) nm.textContent = bot.name;
+}
+function setSuggestions(str){
+  var bot = Studio.bot();
+  bot.suggestions = str.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+  Studio.commit('edit:suggestions');
+}
+function setTheme(key, value, rerenderPanel){
+  var bot = Studio.bot();
+  bot.theme[key] = value;
+  if (key === 'accent' || key === 'accent2' || key === 'bg') bot.theme.preset = 'custom';
+  Studio.commit('theme:' + key, !!rerenderPanel);
+}
+function applyPreset(id){
+  var p = THEME_PRESETS.find(function(x){ return x.id === id; });
+  if (!p) return;
+  var bot = Studio.bot();
+  bot.theme.preset = p.id; bot.theme.accent = p.accent; bot.theme.accent2 = p.accent2; bot.theme.bg = p.bg;
+  Studio.commit('preset', true);
+}
+function restoreVersion(vid){
+  var bot = Studio.bot();
+  var v = bot.versions.find(function(x){ return x.id === vid; });
+  if (!v) return;
+  var snap = JSON.parse(JSON.stringify(v.snapshot));
+  snap.id = bot.id;
+  snap.versions = bot.versions;
+  var i = state.bots.findIndex(function(b){ return b.id === bot.id; });
+  state.bots[i] = snap;
+  Studio.commit('restore version', true);
+  renderStudioAll();
+  toast('Restored ' + v.label + ' into the draft');
+}
+
+/* ------------------------- knowledge in studio ------------------------- */
+function openAddSourceModal(){
+  openModal('<div class="modal-head"><div><h2>Add knowledge source</h2><p class="muted small">Text is split into chunks and matched by keyword when the bot answers.</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack">' +
+      '<label class="fld">Title<input type="text" id="srcTitle" placeholder="e.g. Returns policy"></label>' +
+      '<label class="fld">Content<textarea id="srcText" rows="8" placeholder="Paste the text here…"></textarea></label>' +
+      '<div class="row wrap"><input type="file" id="srcFile" accept=".txt,.md,.csv,.json,.html" onchange="readSourceFile(this)">' +
+      '<span class="small muted">TXT, MD, CSV, JSON or HTML</span></div>' +
+      '<p class="small muted">PDF and DOCX extraction, URL crawling and embeddings need a server — they are not in this prototype.</p>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn primary" onclick="saveSourceModal()">Add source</button></div>' +
+    '</div>');
+}
+function readSourceFile(input){
+  var f = input.files && input.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var t = document.getElementById('srcText');
+    if (t) t.value = String(r.result || '').slice(0, 20000);
+    var ti = document.getElementById('srcTitle');
+    if (ti && !ti.value) ti.value = f.name.replace(/\.[^.]+$/, '');
+    toast('Loaded ' + f.name);
+  };
+  r.onerror = function(){ toast('Could not read that file', 'bad'); };
+  r.readAsText(f);
+}
+function saveSourceModal(){
+  var bot = Studio.bot();
+  var title = (document.getElementById('srcTitle').value || '').trim() || 'Untitled source';
+  var text = (document.getElementById('srcText').value || '').trim();
+  if (!text) { toast('Add some content first', 'warn'); return; }
+  addKnowledgeSource(bot, title, text, 'text');
+  logActivity('Added source “' + title + '” to ' + bot.name, 'book');
+  save(); closeModal();
+  Studio.commit('add source', true);
+  toast('Source added — ' + bot.knowledge[bot.knowledge.length - 1].chunks.length + ' chunks');
+}
+function removeSource(sid){
+  var bot = Studio.bot();
+  bot.knowledge = bot.knowledge.filter(function(s){ return s.id !== sid; });
+  save(); Studio.commit('remove source', true);
+}
+
+/* ------------------------- learning panel ------------------------- */
+function setLearning(key, value){
+  var bot = Studio.bot();
+  bot.learning[key] = value;
+  if (key === 'learnPrompts' && !value) bot.learning.prompts = [];
+  Studio.commit('learning:' + key, true);
+  if (key === 'enabled' && value) toast('Continuous learning is on for ' + bot.name);
+}
+
+function panelLearning(bot){
+  var L = bot.learning;
+  var learnedCount = L.learned.length;
+  return '<div class="stack">' +
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      swRow('Continuous learning', 'Learn from every user input to improve answers and suggestions', L.enabled, "setLearning('enabled', this.checked)") +
+      '<label class="fld" style="margin-top:6px">Learning mode<select onchange="setLearning(\'mode\', this.value)">' +
+        '<option value="auto"' + (L.mode === 'auto' ? ' selected' : '') + '>Auto — learn immediately</option>' +
+        '<option value="review"' + (L.mode === 'review' ? ' selected' : '') + '>Review — queue for approval</option>' +
+      '</select></label>' +
+      swRow('Learn suggested prompts', 'Questions asked twice or more become suggestion chips', L.learnPrompts, "setLearning('learnPrompts', this.checked)") +
+    '</div>' +
+
+    '<div class="grid g2">' +
+      '<div class="stat" style="padding:10px"><div><b>' + L.stats.inputs + '</b><small>Inputs seen</small></div></div>' +
+      '<div class="stat" style="padding:10px"><div><b>' + L.stats.matched + '</b><small>Answered from sources</small></div></div>' +
+      '<div class="stat" style="padding:10px"><div><b>' + learnedCount + '</b><small>Learned answers</small></div></div>' +
+      '<div class="stat" style="padding:10px"><div><b>' + L.unanswered.length + '</b><small>Waiting for an answer</small></div></div>' +
+    '</div>' +
+
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<div class="card-head" style="margin-bottom:8px"><h3>Unanswered questions</h3><span class="tag ' + (L.unanswered.length ? 'warn' : 'ok') + '">' + L.unanswered.length + '</span></div>' +
+      (L.unanswered.length ? L.unanswered.map(function(u){
+        return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);margin-bottom:8px">' +
+          '<div class="row" style="align-items:flex-start"><div class="grow"><b style="font-size:13px">' + esc(u.q) + '</b>' +
+          '<div class="small muted">asked ' + u.count + '× · ' + timeAgo(u.ts) + '</div></div>' +
+          '<button class="btn sm" onclick="dismissUnanswered(\'' + u.id + '\')">Dismiss</button></div>' +
+          '<textarea rows="2" id="teach_' + u.id + '" placeholder="Write the answer the bot should give…" style="margin-top:8px"></textarea>' +
+          '<div class="row" style="margin-top:6px"><button class="btn sm primary" onclick="teachAnswer(\'' + u.id + '\')">' + icon('check', 13) + ' Teach this answer</button></div>' +
+        '</div>';
+      }).join('') : '<p class="small muted">Nothing waiting. Questions the bot could not answer land here.</p>') +
+    '</div>' +
+
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<div class="card-head" style="margin-bottom:8px"><h3>What the bot has learned</h3><span class="tag">' + learnedCount + '</span></div>' +
+      (learnedCount ? '<div class="list">' + L.learned.map(function(l){
+        return '<div class="list-row"><span class="tag info">' + (l.type === 'qa' ? 'answer' : 'alias') + '</span>' +
+          '<div class="grow"><b>' + esc(l.q) + '</b><small>' + esc(l.title) + ' · ' + timeAgo(l.ts) + '</small></div>' +
+          '<button class="btn sm danger" onclick="removeLearned(\'' + l.id + '\')" title="Forget">' + icon('trash', 13) + '</button></div>';
+      }).join('') + '</div>' : '<p class="small muted">Nothing learned yet. Send messages in the preview and use the thumb buttons on a reply.</p>') +
+    '</div>' +
+
+    '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+      '<div class="card-head" style="margin-bottom:8px"><h3>Learned suggestion chips</h3><span class="tag">' + L.prompts.length + '</span></div>' +
+      (L.prompts.length ? '<div class="row wrap">' + L.prompts.map(function(p){
+        return '<span class="tag info">' + esc(p) + ' <button class="btn sm" style="padding:0 4px;border:0;background:none" onclick="removeLearnedPrompt(' + JSON.stringify(p).replace(/"/g, '&quot;') + ')">×</button></span>';
+      }).join('') + '</div>' : '<p class="small muted">A question asked twice or more is added here and shown as a chip in the preview.</p>') +
+    '</div>' +
+
+    '<p class="small muted">How it works in this prototype: every input is logged, a matched question reinforces the source that answered it, a missed question is queued above, and an answer you teach (or approve with the thumbs-up) is used before the sources. With a model provider connected this would also fine-tune a prompt and re-rank retrieval.</p>' +
+  '</div>';
+}
+
+function teachAnswer(uId){
+  var bot = Studio.bot();
+  var item = bot.learning.unanswered.find(function(u){ return u.id === uId; });
+  if (!item) return;
+  var ta = document.getElementById('teach_' + uId);
+  var a = ta ? ta.value.trim() : '';
+  if (!a) { toast('Write the answer first', 'warn'); return; }
+  addLearnedQA(bot, item.q, a, 'Taught by you');
+  bot.learning.unanswered = bot.learning.unanswered.filter(function(u){ return u.id !== uId; });
+  save(); renderStudioAll();
+  toast('Learned — the bot will answer this question now');
+}
+function dismissUnanswered(uId){
+  var bot = Studio.bot();
+  bot.learning.unanswered = bot.learning.unanswered.filter(function(u){ return u.id !== uId; });
+  save(); renderStudioAll();
+}
+function removeLearned(lId){
+  var bot = Studio.bot();
+  bot.learning.learned = bot.learning.learned.filter(function(l){ return l.id !== lId; });
+  save(); renderStudioAll(); toast('Forgotten');
+}
+function removeLearnedPrompt(p){
+  var bot = Studio.bot();
+  bot.learning.prompts = bot.learning.prompts.filter(function(x){ return x !== p; });
+  save(); renderStudioAll();
+}
+function pvFeedback(idx, dir){
+  var bot = Studio.bot();
+  var m = studio.pvMessages[idx];
+  if (!m || m.role !== 'bot' || !m.q) return;
+  if (!bot.learning.enabled) { toast('Turn on Continuous learning in the Learning tab first', 'warn'); return; }
+  if (m.feedback) return;
+  m.feedback = dir;
+  if (dir === 'up') {
+    addLearnedQA(bot, m.q, m.text, 'From feedback');
+    toast('Learned — this answer is remembered');
+  } else {
+    queueUnanswered(bot, m.q);
+    toast('Noted — the question is in the unanswered queue');
+  }
+  save();
+  renderPreview();
+  if (studio.tab === 'learning') renderPanel();
+}
+
+/* ------------------------- preview ------------------------- */
+function cssSanitise(css){
+  var c = String(css || '');
+  c = c.replace(/</g, '').replace(/>/g, '');
+  c = c.replace(/@import[^;]*;?/gi, '');
+  c = c.replace(/url\s*\(/gi, '(');
+  c = c.replace(/expression\s*\(/gi, '(');
+  c = c.replace(/javascript:/gi, '');
+  c = c.replace(/behavior\s*:/gi, '');
+  return c;
+}
+function applyCustomCss(bot){
+  var el = document.getElementById('botCustomCss');
+  if (!el) { el = document.createElement('style'); el.id = 'botCustomCss'; document.head.appendChild(el); }
+  var css = cssSanitise(bot.customCss || '');
+  var out = css.split('}').map(function(rule){
+    var i = rule.indexOf('{');
+    if (i < 0) return '';
+    var sel = rule.slice(0, i).trim();
+    var body = rule.slice(i + 1);
+    if (!sel || sel.charAt(0) === '@') return '';
+    var sels = sel.split(',').map(function(s){ s = s.trim(); return s ? '#pvHost ' + s : ''; }).filter(Boolean).join(',');
+    return sels ? sels + '{' + body + '}' : '';
+  }).join('');
+  el.textContent = out;
+}
+
+function previewHTML(bot){
+  var t = bot.theme;
+  var font = (FONTS.find(function(f){ return f.id === t.font; }) || FONTS[0]).css;
+  var bgStyle = 'background-color:' + t.bg + ';';
+  if (t.bgMode === 'gradient') bgStyle = 'background:linear-gradient(160deg,' + t.accent + '22,' + t.accent2 + '33);';
+  if (t.bgMode === 'dots') bgStyle = 'background-color:' + t.bg + ';background-image:radial-gradient(' + t.accent + '55 1px,transparent 1px);background-size:14px 14px;';
+
+  var msgs = studio.pvMessages.map(function(m, idx){
+    var isUser = m.role === 'user';
+    var bubble = m.text === '' ? '<span class="muted">…</span>' : esc(m.text);
+    return '<div class="pv-msg ' + (isUser ? 'user' : 'bot') + '">' +
+      (!isUser && t.avatar ? '<div class="av">' + icon('bot', 14) + '</div>' : '') +
+      '<div><div class="bubble">' + bubble + '</div>' +
+      (m.sources && m.sources.length ? '<div class="src">' + icon('book', 11) + ' ' + m.sources.map(esc).join(', ') + '</div>' : '') +
+      (!isUser && m.q && bot.learning && bot.learning.enabled ?
+        '<div class="pv-fb">' +
+          '<button class="' + (m.feedback === 'up' ? 'on' : '') + '" onclick="pvFeedback(' + idx + ',\'up\')" title="Helpful — learn this answer">' + icon('thumbUp', 13) + '</button>' +
+          '<button class="' + (m.feedback === 'down' ? 'on' : '') + '" onclick="pvFeedback(' + idx + ',\'down\')" title="Not helpful — send to review">' + icon('thumbDown', 13) + '</button>' +
+        '</div>' + (m.feedback === 'up' ? '<div class="pv-learned">' + icon('check', 11) + ' Learned</div>' : '') : '') +
+      '</div></div>';
+  }).join('');
+
+  var chipList = (bot.suggestions || []).slice();
+  ((bot.learning && bot.learning.prompts) || []).forEach(function(p){ if (chipList.indexOf(p) < 0) chipList.push(p); });
+  chipList = chipList.slice(0, 6);
+  var sugg = (t.suggestions && chipList.length)
+    ? '<div class="pv-sugg">' + chipList.map(function(s){
+        return '<button onclick="pvSend(' + JSON.stringify(s).replace(/"/g, '&quot;') + ')">' + esc(s) + '</button>';
+      }).join('') + '</div>' : '';
+
+  return '<div class="pv" style="--pv-a:' + t.accent + ';--pv-a2:' + t.accent2 + ';--pv-r:' + t.radius + 'px;--pv-fs:' + t.fontSize + 'px;--pv-bg:' + t.bg + ';font-family:' + font + '">' +
+    (t.header ? '<div class="pv-head"><div class="av">' + icon('bot', 16) + '</div><div><b>' + esc(bot.name) + '</b><small>● Online</small></div>' +
+      (bot.multiLang ? '<select onchange="toast(\'Language switching needs a multilingual model provider\')" style="width:auto;margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;font-size:11px;border-radius:8px;padding:4px">' +
+        '<option>EN</option><option>HI</option><option>MR</option><option>TA</option></select>' : '') + '</div>' : '') +
+    '<div class="pv-body" id="pvBody" style="' + bgStyle + '">' + msgs + '</div>' +
+    sugg +
+    '<div class="pv-composer">' +
+      '<input id="pvInput" type="text" placeholder="Type your message…" onkeydown="if(event.key===\'Enter\')pvSend(this.value)">' +
+      (bot.voice ? '<button class="ghost" onclick="pvVoice()" title="Speak">' + icon('mic', 16) + '</button>' : '') +
+      '<button onclick="pvSend(document.getElementById(\'pvInput\').value)" title="Send">' + icon('send', 16) + '</button>' +
+    '</div>' +
+    (t.footer ? '<div class="pv-foot">Powered by AI Bot Studio</div>' : '') +
+  '</div>';
+}
+
+function renderPreview(){
+  var host = document.getElementById('pvHost');
+  if (!host) return;
+  var bot = Studio.pvBot();
+  if (!bot) return;
+  host.innerHTML = previewHTML(bot);
+  applyCustomCss(bot);
+  var body = document.getElementById('pvBody');
+  if (body) body.scrollTop = body.scrollHeight;
+}
+
+/* ------------------------- preview chat ------------------------- */
+function ensurePvConversation(bot, firstText){
+  if (studio.pvConvId) {
+    var existing = state.conversations.find(function(c){ return c.id === studio.pvConvId; });
+    if (existing) return existing;
+  }
+  var conv = { id: uid('conv'), botId: bot.id, title: firstText.slice(0, 48), messages: [], ts: Date.now() };
+  state.conversations.unshift(conv);
+  studio.pvConvId = conv.id;
+  bump('conversations');
+  return conv;
+}
+
+function pvSend(text){
+  if (studio.streaming) return;
+  text = String(text || '').trim();
+  if (!text) return;
+  var bot = Studio.bot();
+  var conv = ensurePvConversation(bot, text);
+
+  studio.pvMessages.push({ role: 'user', text: text, ts: Date.now(), sources: [] });
+  conv.messages.push({ role: 'user', text: text, ts: Date.now() });
+  state.usage.messages++;
+  bump('messages');
+  logActivity('Message in ' + bot.name + ' preview', 'chat');
+
+  var reply = replyFor(Studio.pvBot(), text);
+  studio.pvMessages.push({ role: 'bot', text: '', ts: Date.now(), sources: reply.sources || [], q: text });
+  studio.streaming = true;
+  renderPreview();
+
+  var el = document.querySelector('#pvBody .pv-msg.bot:last-child .bubble');
+  if (!el) { studio.streaming = false; return; }
+  var i = 0, full = reply.text;
+  el.textContent = '';
+  var timer = setInterval(function(){
+    i += 3;
+    el.textContent = full.slice(0, i);
+    var body = document.getElementById('pvBody');
+    if (body) body.scrollTop = body.scrollHeight;
+    if (i >= full.length) {
+      clearInterval(timer);
+      studio.pvMessages[studio.pvMessages.length - 1].text = full;
+      conv.messages.push({ role: 'bot', text: full, ts: Date.now(), sources: reply.sources || [] });
+      studio.streaming = false;
+      save();
+    }
+  }, 22);
+}
+
+function pvVoice(){
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    toast('Speech recognition is not available in this browser', 'warn'); return;
+  }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var r = new SR();
+  r.lang = 'en-IN'; r.interimResults = false; r.maxAlternatives = 1;
+  r.onresult = function(e){
+    var t = e.results[0][0].transcript;
+    var inp = document.getElementById('pvInput');
+    if (inp) inp.value = t;
+    pvSend(t);
+  };
+  r.onerror = function(e){ toast('Microphone error: ' + e.error, 'bad'); };
+  r.start();
+  toast('Listening…');
+}
+
+/* ------------------------- publish & deploy ------------------------- */
+function publishBot(){
+  var b = Studio.bot();
+  b.published = JSON.parse(JSON.stringify(b));
+  b.status = 'published';
+  b.publishedAt = Date.now();
+  b.versions.unshift({ id: uid('v'), ts: Date.now(), label: 'Published v' + (b.versions.length + 1), snapshot: JSON.parse(JSON.stringify(b)) });
+  if (b.versions.length > 10) b.versions.length = 10;
+  logActivity('Published ' + b.name, 'check');
+  save();
+  Studio.commit('publish', true);
+  renderStudioAll();
+  toast('Published — the live version now matches your draft');
+  openDeployModal(b.id);
+}
+
+function openDeployModal(id){
+  var b = state.bots.find(function(x){ return x.id === id; });
+  if (!b) return;
+  var file = safeName(b.name);
+  var snip = '<scr' + 'ipt src="' + file + '-widget.js"></scr' + 'ipt>';
+  openModal('<div class="modal-head"><div><h2>' + esc(b.name) + ' is published</h2>' +
+    '<p class="muted small">Now put it on a page. The widget is a real file you download and host — no server or key needed.</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack">' +
+      '<div><h3 style="margin-bottom:6px">Script tag — for a page you can edit</h3>' +
+      '<pre class="code" id="snip1">' + esc(snip) + '</pre></div>' +
+      '<p class="small muted">Download ' + file + '-widget.js from Add to Website, upload it next to your page and paste this tag before the closing body tag.</p>' +
+      '<div class="row wrap">' +
+        '<button class="btn sm" onclick="copyText(\'snip1\')">' + icon('copy', 13) + ' Copy script tag</button>' +
+        '<button class="btn sm primary" onclick="closeModal();go(\'deploy\')">' + icon('globe', 13) + ' Open Add to Website</button>' +
+      '</div>' +
+    '</div>');
+}
+function copyText(id){
+  var el = document.getElementById(id);
+  if (!el) return;
+  var t = el.textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function(){ toast('Copied'); }, function(){ toast('Copy failed — select the text manually', 'warn'); });
+  } else { toast('Clipboard is not available here', 'warn'); }
+}
+/* =====================================================================
+   CONVERSATIONS
+   ===================================================================== */
+function viewConversations(v, id){
+  if (id) {
+    var conv = state.conversations.find(function(c){ return c.id === id; });
+    if (!conv) { v.innerHTML = '<div class="empty"><b>Conversation not found</b></div>'; return; }
+    var bot = state.bots.find(function(b){ return b.id === conv.botId; });
+    v.innerHTML =
+      '<div class="page-head"><div><h1>' + esc(conv.title || 'Conversation') + '</h1>' +
+        '<p>' + (bot ? esc(bot.name) : 'Deleted bot') + ' · ' + new Date(conv.ts).toLocaleString() + ' · ' + conv.messages.length + ' messages</p></div>' +
+        '<button class="btn" onclick="go(\'conversations\')">' + icon('undo', 15) + ' All conversations</button></div>' +
+      '<div class="card"><div class="stack">' + conv.messages.map(function(m){
+        return '<div style="display:flex;gap:8px;' + (m.role === 'user' ? 'flex-direction:row-reverse' : '') + '">' +
+          '<div class="avatar" style="width:28px;height:28px;font-size:11px;background:' + (m.role === 'user' ? '#94a3b8' : 'linear-gradient(135deg,#6d4df6,#3b82f6)') + '">' + (m.role === 'user' ? 'You' : 'AI') + '</div>' +
+          '<div style="max-width:80%;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:' + (m.role === 'user' ? 'var(--accent-soft)' : 'var(--surface-2)') + ';white-space:pre-wrap">' + esc(m.text) +
+          (m.sources && m.sources.length ? '<div class="small muted" style="margin-top:6px">' + icon('book', 11) + ' ' + m.sources.map(esc).join(', ') + '</div>' : '') + '</div></div>';
+      }).join('') + '</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn sm danger" onclick="deleteConversation(\'' + conv.id + '\')">' + icon('trash', 13) + ' Delete conversation</button></div></div>';
+    return;
+  }
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Conversations</h1><p>' + state.conversations.length + ' conversation' + (state.conversations.length === 1 ? '' : 's') + ' saved from preview and voice sessions.</p></div></div>' +
+    (state.conversations.length ? '<div class="card"><div class="list">' + state.conversations.map(function(c){
+      var b = state.bots.find(function(x){ return x.id === c.botId; });
+      return '<div class="list-row"><span class="tag info">' + icon('chat', 13) + '</span>' +
+        '<div class="grow" style="cursor:pointer" onclick="go(\'conversations/' + c.id + '\')"><b>' + esc(c.title || 'Conversation') + '</b>' +
+        '<small>' + (b ? esc(b.name) : 'Deleted bot') + ' · ' + c.messages.length + ' messages · ' + timeAgo(c.ts) + '</small></div>' +
+        '<button class="btn sm" onclick="go(\'conversations/' + c.id + '\')">Open</button>' +
+        '<button class="btn sm danger" onclick="deleteConversation(\'' + c.id + '\')">' + icon('trash', 13) + '</button></div>';
+    }).join('') + '</div></div>'
+    : '<div class="empty"><b>No conversations yet</b>Open a bot in the Live Editor and send a message in the preview.</div>');
+}
+function deleteConversation(id){
+  state.conversations = state.conversations.filter(function(c){ return c.id !== id; });
+  if (studio.pvConvId === id) studio.pvConvId = null;
+  save(); go('conversations'); toast('Conversation deleted');
+}
+
+/* =====================================================================
+   KNOWLEDGE BASE
+   ===================================================================== */
+var kbBotId = null;
+function viewKnowledge(v){
+  if (!state.bots.length) {
+    v.innerHTML = '<div class="page-head"><h1>Knowledge Base</h1></div><div class="empty"><b>No bots yet</b>Create a bot first, then add sources to it.</div>';
+    return;
+  }
+  if (!kbBotId || !state.bots.some(function(b){ return b.id === kbBotId; })) kbBotId = state.bots[0].id;
+  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
+  var totalChunks = bot.knowledge.reduce(function(a, s){ return a + s.chunks.length; }, 0);
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Knowledge Base</h1><p>Sources are chunked and matched by keyword when a bot answers.</p></div>' +
+      '<div class="row"><select style="width:auto" onchange="kbBotId=this.value;render()">' +
+        state.bots.map(function(b){ return '<option value="' + b.id + '"' + (b.id === kbBotId ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') +
+      '</select><button class="btn primary" onclick="openKbAddModal()">' + icon('plus', 15) + ' Add source</button></div></div>' +
+
+    '<div class="grid g3" style="margin-bottom:14px">' +
+      '<div class="stat"><div class="ico" style="background:#e9e4ff;color:#6d4df6">' + icon('book', 20) + '</div><div><b>' + bot.knowledge.length + '</b><small>Sources</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e3f2ff;color:#2b7cd3">' + icon('spark', 20) + '</div><div><b>' + totalChunks + '</b><small>Chunks indexed</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e4f7ef;color:#0f9d58">' + icon('bot', 20) + '</div><div><b>' + esc(bot.name) + '</b><small>Bot</small></div></div>' +
+    '</div>' +
+
+    (bot.knowledge.length ? bot.knowledge.map(function(s){
+      return '<div class="card"><div class="card-head"><div><h2>' + esc(s.title) + '</h2>' +
+        '<span class="small muted">' + s.chunks.length + ' chunks · ' + s.chars + ' characters · added ' + timeAgo(s.addedAt) + '</span></div>' +
+        '<div class="row"><span class="tag ' + (s.status === 'ready' ? 'ok' : 'warn') + '">' + s.status + '</span>' +
+        '<button class="btn sm danger" onclick="kbRemove(\'' + s.id + '\')">' + icon('trash', 13) + '</button></div></div>' +
+        '<div class="stack">' + s.chunks.slice(0, 3).map(function(ch){
+          return '<div style="padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:12.5px">' + esc(ch) + '</div>';
+        }).join('') + (s.chunks.length > 3 ? '<p class="small muted">…and ' + (s.chunks.length - 3) + ' more chunks</p>' : '') + '</div></div>';
+    }).join('') : '<div class="empty"><b>No sources for ' + esc(bot.name) + '</b>Add text or a file to give this bot something to answer from.</div>') +
+
+    '<div class="card" style="margin-top:14px"><h3>Not in this prototype</h3>' +
+      '<p class="small muted" style="margin-top:6px">PDF and DOCX extraction, website URL crawling, embeddings, vector search, permissions and reprocessing need a backend and a vector store. In this build, retrieval is keyword matching over the chunks above.</p></div>';
+}
+function openKbAddModal(){
+  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
+  openModal('<div class="modal-head"><div><h2>Add source to ' + esc(bot.name) + '</h2><p class="muted small">Text is split into chunks and matched by keyword.</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack">' +
+      '<label class="fld">Title<input type="text" id="srcTitle" placeholder="e.g. Returns policy"></label>' +
+      '<label class="fld">Content<textarea id="srcText" rows="8" placeholder="Paste the text here…"></textarea></label>' +
+      '<div class="row wrap"><input type="file" id="srcFile" accept=".txt,.md,.csv,.json,.html" onchange="readSourceFile(this)">' +
+      '<span class="small muted">TXT, MD, CSV, JSON or HTML</span></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn primary" onclick="kbSaveModal()">Add source</button></div>' +
+    '</div>');
+}
+function kbSaveModal(){
+  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
+  var title = (document.getElementById('srcTitle').value || '').trim() || 'Untitled source';
+  var text = (document.getElementById('srcText').value || '').trim();
+  if (!text) { toast('Add some content first', 'warn'); return; }
+  addKnowledgeSource(bot, title, text, 'text');
+  logActivity('Added source “' + title + '” to ' + bot.name, 'book');
+  save(); closeModal(); render();
+  toast('Source added — ' + bot.knowledge[bot.knowledge.length - 1].chunks.length + ' chunks');
+}
+function kbRemove(sid){
+  var bot = state.bots.find(function(b){ return b.id === kbBotId; });
+  bot.knowledge = bot.knowledge.filter(function(s){ return s.id !== sid; });
+  save(); render(); toast('Source removed');
+}
+
+/* =====================================================================
+   AI MODELS
+   ===================================================================== */
+var PROVIDERS = [
+  { id: 'demo', name: 'Offline demo engine', desc: 'Keyword retrieval over your knowledge sources plus simple intent replies. No network, no key.', status: 'active' },
+  { id: 'openai', name: 'OpenAI', desc: 'GPT models through the OpenAI API adapter. Needs an API key stored server-side.', status: 'off' },
+  { id: 'anthropic', name: 'Anthropic', desc: 'Claude models through the Anthropic API adapter. Needs an API key stored server-side.', status: 'off' },
+  { id: 'gemini', name: 'Google Gemini', desc: 'Gemini models through the Google AI API adapter. Needs an API key stored server-side.', status: 'off' },
+  { id: 'ollama', name: 'Ollama (local)', desc: 'Self-hosted open models on a machine you control. Needs an endpoint URL.', status: 'off' },
+  { id: 'custom', name: 'Custom OpenAI-compatible endpoint', desc: 'Any compatible gateway — vLLM, LiteLLM, OpenRouter and similar. Needs a base URL and key.', status: 'off' }
+];
+function viewModels(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>AI Models</h1><p>Provider adapters. Keys are never stored in browser code in production — adapters need a backend.</p></div></div>' +
+    '<div class="grid g-auto">' + PROVIDERS.map(function(p){
+      return '<div class="card"><div class="card-head"><h2>' + esc(p.name) + '</h2>' +
+        '<span class="tag ' + (p.status === 'active' ? 'ok' : 'warn') + '">' + (p.status === 'active' ? 'Active' : 'Not connected') + '</span></div>' +
+        '<p class="small muted">' + esc(p.desc) + '</p>' +
+        '<div class="row" style="margin-top:12px">' +
+        (p.status === 'active'
+          ? '<span class="small muted">Answers in every preview</span>'
+          : '<button class="btn sm" onclick="providerModal(\'' + p.id + '\')">Configure</button>' +
+            '<button class="btn sm" onclick="toast(\'No credentials configured for this provider\',\'warn\')">Test connection</button>') +
+        '</div></div>';
+    }).join('') + '</div>' +
+    '<div class="card" style="margin-top:14px"><h3>Per-bot settings</h3>' +
+      '<p class="small muted" style="margin-top:6px">Open a bot → Advanced to set its provider, temperature and context window. Only the offline demo engine is selectable in this prototype.</p></div>';
+}
+function providerModal(id){
+  var p = PROVIDERS.find(function(x){ return x.id === id; });
+  openModal('<div class="modal-head"><div><h2>' + esc(p.name) + '</h2><p class="muted small">Adapter not connected</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack"><p class="small">To use this provider the production build needs:</p>' +
+    '<ul class="small" style="margin:0;padding-left:18px;color:var(--muted)"><li>an API key stored on the server, never in the browser</li>' +
+    '<li>a server route that streams the model reply to the chat</li><li>usage and cost metering per bot</li></ul>' +
+    '<p class="small muted">This prototype is a single HTML file with no backend, so the field is shown for reference only.</p>' +
+    '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Close</button></div></div>');
+}
+
+/* =====================================================================
+   VOICE & VIDEO
+   ===================================================================== */
+var vv = { botId: null, tab: 'voice', listening: false, recog: null, speaking: false,
+  sessionStart: 0, stream: null, videoOn: false, lines: [], convId: null };
+
+function viewVoiceVideo(v){
+  if (!state.bots.length) {
+    v.innerHTML = '<div class="page-head"><h1>Voice &amp; Video</h1></div><div class="empty"><b>No bots yet</b>Create a bot to test a voice session.</div>';
+    return;
+  }
+  if (!vv.botId || !state.bots.some(function(b){ return b.id === vv.botId; })) vv.botId = state.bots[0].id;
+  var bot = state.bots.find(function(b){ return b.id === vv.botId; });
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Voice &amp; Video Chat</h1><p>Microphone input uses the browser’s Speech Recognition; replies are spoken with Speech Synthesis. Video uses your camera.</p></div>' +
+      '<select style="width:auto" onchange="vv.botId=this.value;vv.lines=[];render()">' +
+        state.bots.map(function(b){ return '<option value="' + b.id + '"' + (b.id === vv.botId ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') +
+      '</select></div>' +
+
+    '<div class="tabs">' +
+      '<button class="' + (vv.tab === 'voice' ? 'on' : '') + '" onclick="vv.tab=\'voice\';render()">Voice Chat</button>' +
+      '<button class="' + (vv.tab === 'video' ? 'on' : '') + '" onclick="vv.tab=\'video\';render()">Video Chat</button>' +
+    '</div>' +
+
+    '<div class="grid g2">' +
+      '<div class="vv-stage">' +
+        (vv.tab === 'voice' ?
+          '<button class="mic-btn' + (vv.listening ? ' on' : '') + '" onclick="toggleListen()" aria-label="Toggle microphone">' + icon('mic', 36) + '</button>' +
+          '<b>' + (vv.listening ? 'Listening… tap to stop' : 'Tap to speak') + '</b>' +
+          '<span class="small muted">' + (vv.sessionStart ? 'Session running ' + fmtDur((Date.now() - vv.sessionStart) / 1000) : 'Start speaking or type below') + '</span>' +
+          '<div class="row">' +
+            '<button class="btn sm" onclick="toggleListen()">' + (vv.listening ? 'Stop mic' : 'Start mic') + '</button>' +
+            '<button class="btn sm" onclick="toggleSpeak()">' + (vv.speaking ? 'Mute replies' : 'Speak replies') + '</button>' +
+            '<button class="btn sm danger" onclick="endVoiceSession()">End session</button>' +
+          '</div>'
+          :
+          '<div class="video-box" id="videoBox">' +
+            (vv.videoOn ? '<video id="vvVideo" autoplay muted playsinline></video>' : '<div class="ph">Camera is off.<br>Starting a session asks the browser for camera permission.</div>') +
+          '</div>' +
+          '<div class="row">' +
+            '<button class="btn sm" onclick="startVideo()">' + icon('video', 14) + ' ' + (vv.videoOn ? 'Camera on' : 'Start camera') + '</button>' +
+            '<button class="btn sm danger" onclick="endVideo()">End session</button>' +
+          '</div>' +
+          '<p class="small muted" style="max-width:520px;text-align:center">Live avatar video needs a provider adapter (WebRTC + avatar service) — not part of this prototype. The camera preview and status indicators are real.</p>'
+        ) +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>Captions &amp; transcript</h2>' +
+          '<button class="btn sm" onclick="vv.lines=[];render()">Clear</button></div>' +
+        '<div class="caps" style="max-width:none;min-height:200px">' +
+          (vv.lines.length ? vv.lines.map(function(l){
+            return '<div style="margin-bottom:8px"><b style="color:' + (l.who === 'You' ? 'var(--accent)' : 'var(--ink)') + '">' + esc(l.who) + ':</b> ' + esc(l.text) + '</div>';
+          }).join('') : '<span class="muted">Nothing captured yet.</span>') +
+        '</div>' +
+        '<div class="row" style="margin-top:12px">' +
+          '<input type="text" id="vvType" placeholder="Or type a message…" onkeydown="if(event.key===\'Enter\')vvSendTyped(this.value)">' +
+          '<button class="btn primary" onclick="vvSendTyped(document.getElementById(\'vvType\').value)">' + icon('send', 15) + '</button>' +
+        '</div>' +
+        '<p class="small muted" style="margin-top:10px">Replies come from the same offline demo engine as the preview. Session time is counted into Billing &amp; Usage.</p>' +
+      '</div>' +
+    '</div>';
+
+  if (vv.videoOn && vv.stream) {
+    var vid = document.getElementById('vvVideo');
+    if (vid) vid.srcObject = vv.stream;
+  }
+}
+
+function vvBot(){ return state.bots.find(function(b){ return b.id === vv.botId; }); }
+
+function vvSay(text, speak){
+  var bot = vvBot();
+  var reply = replyFor(bot, text);
+  vv.lines.push({ who: bot.name, text: reply.text });
+  if (speak && 'speechSynthesis' in window) {
+    try {
+      var u = new SpeechSynthesisUtterance(reply.text);
+      u.lang = 'en-IN'; u.rate = 1;
+      speechSynthesis.speak(u);
+    } catch (e) { console.warn(e); }
+  }
+  var conv = state.conversations.find(function(c){ return c.id === vv.convId; });
+  if (!conv) {
+    conv = { id: uid('conv'), botId: bot.id, title: 'Voice session', messages: [], ts: Date.now() };
+    state.conversations.unshift(conv);
+    vv.convId = conv.id;
+    bump('conversations');
+  }
+  conv.messages.push({ role: 'bot', text: reply.text, ts: Date.now(), sources: reply.sources || [] });
+  state.usage.messages++; bump('messages');
+  save();
+  render();
+}
+
+function vvHandleUser(text, speak){
+  var bot = vvBot();
+  vv.lines.push({ who: 'You', text: text });
+  var conv = state.conversations.find(function(c){ return c.id === vv.convId; });
+  if (conv) conv.messages.push({ role: 'user', text: text, ts: Date.now() });
+  if (!vv.sessionStart) { vv.sessionStart = Date.now(); state.usage.voiceSessions++; }
+  vvSay(text, speak);
+}
+
+function vvSendTyped(text){
+  text = String(text || '').trim();
+  if (!text) return;
+  vvHandleUser(text, vv.speaking);
+}
+
+function toggleListen(){
+  if (vv.listening) { if (vv.recog) { try { vv.recog.stop(); } catch (e) {} } vv.listening = false; render(); return; }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Speech recognition is not supported in this browser', 'warn'); return; }
+  vv.recog = new SR();
+  vv.recog.lang = 'en-IN';
+  vv.recog.interimResults = false;
+  vv.recog.continuous = false;
+  vv.recog.onresult = function(e){
+    var t = e.results[0][0].transcript;
+    vv.listening = false;
+    vvHandleUser(t, vv.speaking);
+  };
+  vv.recog.onerror = function(e){ vv.listening = false; toast('Microphone error: ' + e.error, 'bad'); render(); };
+  vv.recog.onend = function(){ vv.listening = false; render(); };
+  try { vv.recog.start(); vv.listening = true; render(); }
+  catch (e) { toast('Could not start the microphone', 'bad'); }
+}
+
+function toggleSpeak(){
+  vv.speaking = !vv.speaking;
+  if (!vv.speaking && 'speechSynthesis' in window) speechSynthesis.cancel();
+  render();
+  toast(vv.speaking ? 'Replies will be spoken' : 'Spoken replies muted');
+}
+
+function endVoiceSession(){
+  if (vv.listening && vv.recog) { try { vv.recog.stop(); } catch (e) {} }
+  vv.listening = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (vv.sessionStart) {
+    var secs = (Date.now() - vv.sessionStart) / 1000;
+    state.usage.voiceSeconds += Math.round(secs);
+    vv.sessionStart = 0;
+    save();
+    toast('Voice session ended · ' + fmtDur(secs));
+  }
+  vv.convId = null;
+  render();
+}
+
+function startVideo(){
+  if (vv.videoOn) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Camera API not available in this browser', 'warn'); return; }
+  navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+    .then(function(stream){
+      vv.stream = stream; vv.videoOn = true;
+      if (!vv.sessionStart) vv.sessionStart = Date.now();
+      state.usage.videoSessions++;
+      save();
+      render();
+      var vid = document.getElementById('vvVideo');
+      if (vid) vid.srcObject = stream;
+      toast('Camera on — a visible indicator shows while it is active');
+    })
+    .catch(function(err){
+      toast('Camera permission failed: ' + err.name, 'bad');
+      console.warn(err);
+    });
+}
+function endVideo(){
+  if (vv.stream) { vv.stream.getTracks().forEach(function(t){ t.stop(); }); vv.stream = null; }
+  vv.videoOn = false;
+  if (vv.sessionStart) {
+    state.usage.videoSeconds += Math.round((Date.now() - vv.sessionStart) / 1000);
+    vv.sessionStart = 0;
+    save();
+  }
+  render();
+}
+
+/* =====================================================================
+   INTEGRATIONS
+   ===================================================================== */
+var INTEGRATIONS = [
+  { id: 'rest', name: 'REST API', desc: 'Call any JSON endpoint from a workflow node.', icon: 'code' },
+  { id: 'webhook', name: 'Webhook', desc: 'Send events to a URL when a conversation ends.', icon: 'plug' },
+  { id: 'whatsapp', name: 'WhatsApp Business', desc: 'Connect a WhatsApp Business number via the Cloud API.', icon: 'chat' },
+  { id: 'telegram', name: 'Telegram', desc: 'Answer Telegram chats through a bot token.', icon: 'send' },
+  { id: 'slack', name: 'Slack', desc: 'Reply in channels and DMs with a Slack app.', icon: 'chat' },
+  { id: 'discord', name: 'Discord', desc: 'Serve a Discord server through a bot.', icon: 'chat' },
+  { id: 'email', name: 'Email', desc: 'Send summaries and notifications by email.', icon: 'send' },
+  { id: 'crm', name: 'CRM', desc: 'Push leads and tickets to your CRM.', icon: 'users' },
+  { id: 'google', name: 'Google services', desc: 'Calendar, Sheets and Drive through OAuth.', icon: 'globe' },
+  { id: 'payments', name: 'Payments', desc: 'Take payments inside a workflow with a payment gateway.', icon: 'card' },
+  { id: 'database', name: 'Database', desc: 'Read and write rows in your own database.', icon: 'book' },
+  { id: 'storage', name: 'Cloud storage', desc: 'Store files and transcripts in object storage.', icon: 'upload' }
+];
+function viewIntegrations(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Integrations</h1><p>Connectors are adapter stubs in this prototype — none are connected.</p></div></div>' +
+    '<div class="grid g-auto">' + INTEGRATIONS.map(function(i){
+      return '<div class="card"><div class="card-head"><h2>' + icon(i.icon, 15) + ' ' + esc(i.name) + '</h2><span class="tag warn">Not connected</span></div>' +
+        '<p class="small muted">' + esc(i.desc) + '</p>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sm" onclick="integrationModal(\'' + i.id + '\')">Connect</button></div></div>';
+    }).join('') + '</div>';
+}
+function integrationModal(id){
+  var i = INTEGRATIONS.find(function(x){ return x.id === id; });
+  openModal('<div class="modal-head"><div><h2>' + esc(i.name) + '</h2><p class="muted small">Adapter stub</p></div>' +
+    '<button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack"><p class="small">' + esc(i.desc) + '</p>' +
+    '<p class="small muted">Connecting needs OAuth or a stored credential on a server. This single-file prototype has no backend, so the connector is listed but cannot authenticate.</p>' +
+    '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Close</button></div></div>');
+}
+
+/* =====================================================================
+   WORKFLOWS
+   ===================================================================== */
+var NODE_TYPES = ['Trigger', 'User message', 'AI response', 'Condition', 'API call', 'Handover', 'Delay', 'Output'];
+var wfSel = null;
+
+function viewWorkflows(v){
+  if (!state.workflows.length) {
+    state.workflows.push({ id: uid('wf'), name: 'New workflow', botId: state.bots[0] ? state.bots[0].id : null,
+      nodes: [{ id: uid('n'), type: 'Trigger', label: 'When a message arrives', value: '' },
+              { id: uid('n'), type: 'AI response', label: 'Answer from knowledge', value: '' }] });
+    save();
+  }
+  if (!wfSel || !state.workflows.some(function(w){ return w.id === wfSel; })) wfSel = state.workflows[0].id;
+  var wf = state.workflows.find(function(w){ return w.id === wfSel; });
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Workflows</h1><p>Node list per bot. Execution is not wired in this prototype — the run below is a simulation preview.</p></div>' +
+      '<button class="btn primary" onclick="newWorkflow()">' + icon('plus', 15) + ' New workflow</button></div>' +
+    '<div class="grid g2">' +
+      '<div class="card"><div class="card-head"><h2>Workflows</h2><span class="tag">' + state.workflows.length + '</span></div>' +
+        '<div class="list">' + state.workflows.map(function(w){
+          return '<div class="list-row"><div class="grow" style="cursor:pointer" onclick="wfSel=\'' + w.id + '\';render()"><b>' + esc(w.name) + '</b>' +
+            '<small>' + w.nodes.length + ' nodes</small></div>' +
+            '<button class="btn sm" onclick="wfSel=\'' + w.id + '\';render()">Open</button>' +
+            '<button class="btn sm danger" onclick="deleteWorkflow(\'' + w.id + '\')">' + icon('trash', 13) + '</button></div>';
+        }).join('') + '</div></div>' +
+
+      '<div class="card"><div class="card-head"><h2>' + esc(wf.name) + '</h2>' +
+        '<button class="btn sm" onclick="renameWorkflow()">Rename</button></div>' +
+        '<div class="stack">' + wf.nodes.map(function(n, idx){
+          return '<div style="display:flex;gap:8px;align-items:center">' +
+            '<span class="tag info">' + (idx + 1) + '</span>' +
+            '<select style="width:150px" onchange="wfNode(\'' + n.id + '\',\'type\',this.value)">' +
+              NODE_TYPES.map(function(t){ return '<option' + (t === n.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>' +
+            '<input type="text" value="' + esc(n.label) + '" placeholder="What this node does" oninput="wfNode(\'' + n.id + '\',\'label\',this.value)">' +
+            '<button class="btn sm" onclick="wfMove(\'' + n.id + '\',-1)">↑</button>' +
+            '<button class="btn sm" onclick="wfMove(\'' + n.id + '\',1)">↓</button>' +
+            '<button class="btn sm danger" onclick="wfDeleteNode(\'' + n.id + '\')">' + icon('trash', 13) + '</button></div>';
+        }).join('') + '</div>' +
+        '<div class="row wrap" style="margin-top:12px">' +
+          '<button class="btn sm" onclick="wfAddNode()">' + icon('plus', 13) + ' Add node</button>' +
+          '<button class="btn sm primary" onclick="wfTest()">' + icon('play', 13) + ' Simulate run</button>' +
+        '</div>' +
+        '<div id="wfOut" style="margin-top:12px"></div>' +
+      '</div>' +
+    '</div>';
+}
+function wfCurrent(){ return state.workflows.find(function(w){ return w.id === wfSel; }); }
+function newWorkflow(){
+  var w = { id: uid('wf'), name: 'Workflow ' + (state.workflows.length + 1), botId: state.bots[0] ? state.bots[0].id : null,
+    nodes: [{ id: uid('n'), type: 'Trigger', label: 'When a message arrives', value: '' }] };
+  state.workflows.unshift(w); wfSel = w.id; save(); render();
+}
+function deleteWorkflow(id){
+  state.workflows = state.workflows.filter(function(w){ return w.id !== id; });
+  wfSel = null; save(); render(); toast('Workflow deleted');
+}
+function renameWorkflow(){
+  var wf = wfCurrent();
+  var name = prompt('Workflow name', wf.name);
+  if (name === null) return;
+  wf.name = name.trim() || wf.name; save(); render();
+}
+function wfAddNode(){
+  wfCurrent().nodes.push({ id: uid('n'), type: 'AI response', label: 'New node', value: '' });
+  save(); render();
+}
+function wfNode(nid, key, val){
+  var n = wfCurrent().nodes.find(function(x){ return x.id === nid; });
+  if (!n) return;
+  n[key] = val; save();
+}
+function wfMove(nid, dir){
+  var nodes = wfCurrent().nodes;
+  var i = nodes.findIndex(function(x){ return x.id === nid; });
+  var j = i + dir;
+  if (j < 0 || j >= nodes.length) return;
+  var tmp = nodes[i]; nodes[i] = nodes[j]; nodes[j] = tmp;
+  save(); render();
+}
+function wfDeleteNode(nid){
+  var wf = wfCurrent();
+  wf.nodes = wf.nodes.filter(function(x){ return x.id !== nid; });
+  save(); render();
+}
+function wfTest(){
+  var wf = wfCurrent();
+  var out = document.getElementById('wfOut');
+  if (!out) return;
+  out.innerHTML = '<div class="card" style="background:var(--surface-2)"><h3>Simulated run</h3>' +
+    '<p class="small muted" style="margin:4px 0 8px">No execution engine in this prototype — this shows the order your nodes would run in.</p>' +
+    '<div class="stack">' + wf.nodes.map(function(n, i){
+      return '<div class="list-row" style="border-bottom:0;padding:4px 0"><span class="tag info">' + (i + 1) + '</span>' +
+        '<div class="grow"><b>' + esc(n.type) + '</b><small>' + esc(n.label) + '</small></div><span class="tag">simulated</span></div>';
+    }).join('') + '</div></div>';
+}
+
+/* =====================================================================
+   ANALYTICS
+   ===================================================================== */
+function topQuestions(){
+  var counts = {};
+  state.conversations.forEach(function(c){
+    (c.messages || []).forEach(function(m){
+      if (m.role === 'user') {
+        var k = String(m.text).trim().toLowerCase().slice(0, 60);
+        counts[k] = (counts[k] || 0) + 1;
+      }
+    });
+  });
+  return Object.keys(counts).map(function(k){ return { text: k, n: counts[k] }; })
+    .sort(function(a, b){ return b.n - a.n; }).slice(0, 8);
+}
+function viewAnalytics(v){
+  var series = dailySeries(14);
+  var total = series.reduce(function(a, b){ return a + b.value; }, 0);
+  var msgs = state.conversations.reduce(function(a, c){ return a + c.messages.length; }, 0);
+  var avg = state.conversations.length ? (msgs / state.conversations.length).toFixed(1) : '0';
+  var qs = topQuestions();
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Analytics</h1><p>Every number here is computed from this browser’s data. Nothing is invented.</p></div></div>' +
+    '<div class="grid g4" style="margin-bottom:14px">' +
+      '<div class="stat"><div class="ico" style="background:#e9e4ff;color:#6d4df6">' + icon('chat', 20) + '</div><div><b>' + state.conversations.length + '</b><small>Conversations</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e3f2ff;color:#2b7cd3">' + icon('spark', 20) + '</div><div><b>' + state.usage.messages + '</b><small>Messages</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#fdeee6;color:#e0642a">' + icon('chart', 20) + '</div><div><b>' + avg + '</b><small>Avg messages / conversation</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e4f7ef;color:#0f9d58">' + icon('mic', 20) + '</div><div><b>' + fmtDur(state.usage.voiceSeconds + state.usage.videoSeconds) + '</b><small>Voice + video time</small></div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:14px"><div class="card-head"><h2>Messages, last 14 days</h2><span class="tag">' + total + ' total</span></div>' +
+      (total ? lineChart(series) : '<div class="empty"><b>No activity yet</b>Send messages in the Live Editor preview to build this chart.</div>') + '</div>' +
+    '<div class="grid g2">' +
+      '<div class="card"><div class="card-head"><h2>Most asked questions</h2><span class="tag">' + qs.length + '</span></div>' +
+        (qs.length ? '<div class="list">' + qs.map(function(q){
+          return '<div class="list-row"><div class="grow"><b>' + esc(q.text) + '</b></div><span class="tag">' + q.n + '×</span></div>';
+        }).join('') + '</div>' : '<div class="empty"><b>Nothing asked yet</b>Questions appear once a conversation has messages.</div>') + '</div>' +
+      '<div class="card"><div class="card-head"><h2>Sessions</h2></div>' +
+        '<div class="list">' +
+          '<div class="list-row"><div class="grow"><b>Voice sessions</b><small>' + fmtDur(state.usage.voiceSeconds) + ' total</small></div><span class="tag">' + state.usage.voiceSessions + '</span></div>' +
+          '<div class="list-row"><div class="grow"><b>Video sessions</b><small>' + fmtDur(state.usage.videoSeconds) + ' total</small></div><span class="tag">' + state.usage.videoSessions + '</span></div>' +
+          '<div class="list-row"><div class="grow"><b>Bots published</b><small>of ' + state.bots.length + ' total</small></div><span class="tag">' + state.bots.filter(function(b){ return b.status === 'published'; }).length + '</span></div>' +
+        '</div></div>' +
+    '</div>';
+}
+
+/* =====================================================================
+   TEAM / BILLING / SETTINGS
+   ===================================================================== */
+function viewTeam(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Team Management</h1><p>Roles are stored locally in this prototype. Invitations need a backend.</p></div>' +
+      '<button class="btn primary" onclick="addMemberModal()">' + icon('plus', 15) + ' Add member</button></div>' +
+    '<div class="card"><div class="list">' + state.team.map(function(m){
+      return '<div class="list-row"><div class="avatar">' + esc((m.name || '?').slice(0, 2).toUpperCase()) + '</div>' +
+        '<div class="grow"><b>' + esc(m.name) + '</b><small>' + esc(m.email) + '</small></div>' +
+        '<span class="tag info">' + esc(m.role) + '</span>' +
+        (m.role === 'Owner' ? '' : '<button class="btn sm danger" onclick="removeMember(\'' + m.id + '\')">' + icon('trash', 13) + '</button>') + '</div>';
+    }).join('') + '</div></div>' +
+    '<div class="card" style="margin-top:14px"><h3>Roles</h3>' +
+      '<p class="small muted" style="margin-top:6px">Owner · Admin · Developer · Editor · Viewer — the production build applies these as permissions on each bot and workspace.</p></div>';
+}
+function addMemberModal(){
+  openModal('<div class="modal-head"><div><h2>Add member</h2></div><button class="iconbtn" onclick="closeModal()">' + icon('x', 16) + '</button></div>' +
+    '<div class="stack">' +
+      '<label class="fld">Name<input type="text" id="mName"></label>' +
+      '<label class="fld">Email<input type="text" id="mEmail"></label>' +
+      '<label class="fld">Role<select id="mRole">' + ['Admin', 'Developer', 'Editor', 'Viewer'].map(function(r){ return '<option>' + r + '</option>'; }).join('') + '</select></label>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn primary" onclick="addMember()">Add</button></div></div>');
+}
+function addMember(){
+  var name = document.getElementById('mName').value.trim();
+  var email = document.getElementById('mEmail').value.trim();
+  if (!name || !email) { toast('Name and email are required', 'warn'); return; }
+  state.team.push({ id: uid('m'), name: name, email: email, role: document.getElementById('mRole').value });
+  logActivity('Added team member ' + name, 'users');
+  save(); closeModal(); render(); toast('Member added (no invite email is sent)');
+}
+function removeMember(id){
+  state.team = state.team.filter(function(m){ return m.id !== id; });
+  save(); render();
+}
+
+function viewBilling(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Billing &amp; Usage</h1><p>Usage counters come from what you have done in this prototype. No billing is implemented.</p></div></div>' +
+    '<div class="grid g4">' +
+      '<div class="stat"><div class="ico" style="background:#e9e4ff;color:#6d4df6">' + icon('spark', 20) + '</div><div><b>' + state.usage.messages + '</b><small>Messages</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e3f2ff;color:#2b7cd3">' + icon('mic', 20) + '</div><div><b>' + fmtDur(state.usage.voiceSeconds) + '</b><small>Voice time</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#fdeee6;color:#e0642a">' + icon('video', 20) + '</div><div><b>' + fmtDur(state.usage.videoSeconds) + '</b><small>Video time</small></div></div>' +
+      '<div class="stat"><div class="ico" style="background:#e4f7ef;color:#0f9d58">' + icon('bot', 20) + '</div><div><b>' + state.bots.length + '</b><small>Bots</small></div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:14px"><h3>Plans</h3>' +
+      '<p class="small muted" style="margin-top:6px">Starter, Growth and Enterprise plans are described in the templates but no payment flow exists here. Model usage and cost tracking need a connected provider.</p></div>';
+}
+
+function viewSettings(v){
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Settings</h1><p>Prototype build ' + APP_VERSION + ' · ' + BUILD_STAMP + '</p></div></div>' +
+    '<div class="card"><h2>Appearance</h2>' +
+      '<div class="row wrap" style="margin-top:10px">' +
+        ['light', 'dark'].map(function(t){
+          return '<button class="btn sm' + (state.settings.theme === t ? ' primary' : '') + '" onclick="setAppTheme(\'' + t + '\')">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>';
+        }).join('') +
+      '</div></div>' +
+    '<div class="card"><h2>Your data</h2>' +
+      '<p class="small muted" style="margin-top:6px">Everything lives in this browser’s localStorage. Export a JSON backup or import it on another device.</p>' +
+      '<div class="row wrap" style="margin-top:10px">' +
+        '<button class="btn sm" onclick="exportAll()">' + icon('download', 13) + ' Export all data</button>' +
+        '<button class="btn sm" onclick="document.getElementById(\'importFile\').click()">' + icon('upload', 13) + ' Import data</button>' +
+        '<input type="file" id="importFile" accept=".json" style="display:none" onchange="importAll(this)">' +
+        '<button class="btn sm danger" onclick="resetAll()">' + icon('trash', 13) + ' Reset prototype</button>' +
+      '</div></div>' +
+    '<div class="card"><h2>About this prototype</h2>' +
+      '<div class="list" style="margin-top:6px">' +
+        '<div class="list-row"><div class="grow"><b>Build</b><small>Single HTML file, no network calls</small></div><span class="tag">' + APP_VERSION + ' · ' + BUILD_STAMP + '</span></div>' +
+        '<div class="list-row"><div class="grow"><b>Replies</b><small>Offline demo engine — keyword retrieval + intent rules</small></div><span class="tag">No model connected</span></div>' +
+        '<div class="list-row"><div class="grow"><b>Storage</b><small>localStorage key ' + LS_KEY + '</small></div><span class="tag">This browser only</span></div>' +
+      '</div></div>';
+}
+function setAppTheme(t){
+  state.settings.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  save(); render();
+}
+function exportAll(){
+  downloadFile('ai-bot-studio-backup.json', JSON.stringify(state, null, 2));
+  toast('Backup downloaded');
+}
+function importAll(input){
+  var f = input.files && input.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var parsed = JSON.parse(String(r.result));
+      if (!parsed || !Array.isArray(parsed.bots)) throw new Error('Not an AI Bot Studio backup');
+      state = Object.assign(defaultState(), parsed);
+      save(); render(); toast('Backup imported');
+    } catch (e) { toast('Import failed: ' + e.message, 'bad'); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  openModal('<div class="modal-head"><div><h2>Reset the prototype?</h2><p class="muted small">All bots, knowledge sources and conversations in this browser will be deleted.</p></div></div>' +
+    '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button class="btn danger" onclick="doReset()">Reset everything</button></div>');
+}
+function doReset(){
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  state = defaultState(); seedDemo(); save();
+  closeModal(); go('dashboard'); render(); toast('Prototype reset');
+}
+
+/* =====================================================================
+   ADD TO WEBSITE — standalone widget generator + saved deployments
+   ===================================================================== */
+
+/* This function is serialised into the downloaded widget file, so it must
+   not reference anything outside itself. CFG carries the bot. */
+function absWidgetMain(CFG){
+  if (window.__absBotWidgetLoaded) return;
+  window.__absBotWidgetLoaded = true;
+
+  var STOP = { the:1, a:1, an:1, and:1, or:1, of:1, to:1, in:1, is:1, are:1, for:1, on:1,
+    with:1, you:1, your:1, i:1, my:1, me:1, it:1, this:1, that:1, can:1, do:1, does:1, how:1,
+    what:1, please:1, we:1, our:1, be:1, as:1, at:1, by:1, from:1, have:1, has:1, was:1,
+    will:1, about:1 };
+
+  function tokens(s){
+    return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+      .filter(function(w){ return w.length > 2 && !STOP[w]; });
+  }
+  function score(qt, ct){
+    if (!qt.length || !ct.length) return 0;
+    var hit = 0;
+    qt.forEach(function(w){
+      if (ct.indexOf(w) > -1 || ct.some(function(c){ return c.length >= 3 && (c.indexOf(w) === 0 || w.indexOf(c) === 0); })) hit++;
+    });
+    return hit / qt.length;
+  }
+  function answer(q){
+    var qt = tokens(q);
+    var best = null;
+    (CFG.learned || []).forEach(function(it){
+      var s = score(qt, it.tokens || tokens(it.q));
+      if (s >= 0.5 && (!best || s > best.s)) best = { s: s, text: it.a, label: it.title || 'Learned answer' };
+    });
+    if (best) return best;
+    best = null;
+    (CFG.knowledge || []).forEach(function(src){
+      (src.chunks || []).forEach(function(ch){
+        var s = score(qt, tokens(ch));
+        if (s >= 0.34 && (!best || s > best.s)) best = { s: s, text: ch, label: src.title };
+      });
+    });
+    if (best) return best;
+    if (/^(hi|hello|hey|namaste)\b/i.test(q)) return { text: CFG.welcome || 'Hi! How can I help you?', label: '' };
+    if (/(thank|thanks|bye|goodbye)/i.test(q)) return { text: 'Happy to help. Come back any time!', label: '' };
+    return { text: 'I could not find that in my knowledge sources yet. Try rephrasing your question.', label: '' };
+  }
+
+  var A = (CFG.theme && CFG.theme.a) || '#6d4df6';
+  var A2 = (CFG.theme && CFG.theme.a2) || '#3b82f6';
+  var R = (CFG.theme && CFG.theme.r) || 16;
+  var full = !!CFG.fullpage;
+
+  var css =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.wrap{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}' +
+    (full
+      ? '.wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:' + (CFG.theme && CFG.theme.bg || '#f4f2ff') + '}' +
+        '.panel{display:flex;width:min(720px,100%);height:min(720px,100%);position:static;box-shadow:0 18px 50px rgba(30,20,80,.16)}' +
+        '.fab{display:none}'
+      : '.wrap{position:fixed;right:20px;bottom:20px;z-index:2147483000}' +
+        '.panel{position:absolute;right:0;bottom:72px;width:360px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 110px);box-shadow:0 20px 60px rgba(20,15,60,.28);display:none}' +
+        '.panel.open{display:flex}' +
+        '.fab{width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,' + A + ',' + A2 + ');color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(20,15,60,.3)}' +
+        '.fab:hover{transform:translateY(-2px)}' +
+        '.fab{transition:transform .15s}') +
+    '.panel{background:#fff;border-radius:' + R + 'px;overflow:hidden;flex-direction:column}' +
+    '.head{display:flex;align-items:center;gap:10px;padding:11px 13px;color:#fff;background:linear-gradient(135deg,' + A + ',' + A2 + ')}' +
+    '.head .av{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:12px;font-weight:700}' +
+    '.head b{font-size:14px;display:block;line-height:1.15}' +
+    '.head small{font-size:11px;opacity:.85}' +
+    '.x{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;width:26px;height:26px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1}' +
+    '.body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:' + (CFG.theme && CFG.theme.bg || '#f4f2ff') + '}' +
+    '.m{display:flex;max-width:88%}' +
+    '.m.user{align-self:flex-end}' +
+    '.m .b{padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}' +
+    '.m.bot .b{background:#fff;border:1px solid rgba(20,15,60,.1);color:#1b1b2f;border-bottom-left-radius:4px}' +
+    '.m.user .b{background:linear-gradient(135deg,' + A + ',' + A2 + ');color:#fff;border-bottom-right-radius:4px}' +
+    '.src{font-size:10.5px;color:#6a6a86;margin-top:4px}' +
+    '.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px;background:#fff}' +
+    '.chips button{font:inherit;font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid rgba(20,15,60,.15);background:#fff;color:#1b1b2f;cursor:pointer}' +
+    '.chips button:hover{border-color:' + A + ';color:' + A + '}' +
+    '.inp{display:flex;gap:6px;padding:10px 12px;border-top:1px solid rgba(20,15,60,.1);background:#fff}' +
+    '.inp input{flex:1;font:inherit;font-size:13px;padding:9px 12px;border-radius:99px;border:1px solid rgba(20,15,60,.15);outline:none}' +
+    '.inp input:focus{border-color:' + A + '}' +
+    '.inp button{width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,' + A + ',' + A2 + ');color:#fff;display:grid;place-items:center}' +
+    '.foot{padding:6px 12px;text-align:center;font-size:10.5px;color:#8a8aa6;background:#fff;border-top:1px solid rgba(20,15,60,.07)}';
+
+  var host = document.createElement('div');
+  host.setAttribute('data-ai-bot-studio', CFG.id || 'bot');
+  document.body.appendChild(host);
+  var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+
+  var arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 21 4l-7 17-3-7z"/></svg>';
+  var chatIcon = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+
+  root.innerHTML =
+    '<style>' + css + '</style>' +
+    '<div class="wrap">' +
+      '<section class="panel' + (full ? ' open' : '') + '" role="dialog" aria-label="Chat">' +
+        '<div class="head"><span class="av">AI</span><div><b>' + (CFG.name || 'Assistant') + '</b><small>&#9679; Online</small></div>' +
+        '<button class="x" type="button" aria-label="Close">&#215;</button></div>' +
+        '<div class="body"></div>' +
+        '<div class="chips"></div>' +
+        '<form class="inp"><input type="text" placeholder="Type your message…" autocomplete="off"><button type="submit" aria-label="Send">' + arrow + '</button></form>' +
+        '<div class="foot">Powered by AI Bot Studio</div>' +
+      '</section>' +
+      '<button class="fab" type="button" aria-label="Open chat">' + chatIcon + '</button>' +
+    '</div>';
+
+  var panel = root.querySelector('.panel');
+  var bodyEl = root.querySelector('.body');
+  var chipsEl = root.querySelector('.chips');
+  var form = root.querySelector('.inp');
+  var input = root.querySelector('.inp input');
+  var fab = root.querySelector('.fab');
+  var closeBtn = root.querySelector('.x');
+
+  function add(role, text, label){
+    var m = document.createElement('div');
+    m.className = 'm ' + role;
+    var b = document.createElement('div');
+    b.className = 'b';
+    b.textContent = text;
+    m.appendChild(b);
+    if (label) {
+      var s = document.createElement('div');
+      s.className = 'src';
+      s.textContent = label;
+      b.appendChild(s);
+    }
+    bodyEl.appendChild(m);
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
+  function drawChips(){
+    chipsEl.innerHTML = '';
+    (CFG.suggestions || []).slice(0, 4).forEach(function(t){
+      var c = document.createElement('button');
+      c.type = 'button';
+      c.textContent = t;
+      c.addEventListener('click', function(){ send(t); });
+      chipsEl.appendChild(c);
+    });
+  }
+
+  function send(text){
+    text = String(text || '').trim();
+    if (!text) return;
+    add('user', text);
+    input.value = '';
+    var r = answer(text);
+    setTimeout(function(){ add('bot', r.text, r.label); }, 260);
+  }
+
+  form.addEventListener('submit', function(e){ e.preventDefault(); send(input.value); });
+  if (fab) fab.addEventListener('click', function(){ panel.classList.toggle('open'); if (panel.classList.contains('open')) input.focus(); });
+  if (closeBtn) closeBtn.addEventListener('click', function(){
+    if (full) return;
+    panel.classList.remove('open');
+  });
+
+  add('bot', CFG.welcome || 'Hi! How can I help you today?');
+  drawChips();
+}
+
+/* ------------------------- config + file builders ------------------------- */
+function widgetConfig(bot, extra){
+  var cfg = {
+    id: bot.id,
+    name: bot.name,
+    welcome: bot.welcome,
+    desc: bot.description,
+    suggestions: (bot.suggestions || []).slice(0, 4),
+    theme: { a: bot.theme.accent, a2: bot.theme.accent2, r: bot.theme.radius, bg: bot.theme.bg },
+    knowledge: (bot.knowledge || []).map(function(s){ return { title: s.title, chunks: s.chunks }; }),
+    learned: ((bot.learning && bot.learning.learned) || []).map(function(l){
+      return { q: l.q, a: l.a, title: l.title, tokens: l.tokens };
+    })
+  };
+  if (extra) Object.keys(extra).forEach(function(k){ cfg[k] = extra[k]; });
+  return cfg;
+}
+
+function jsonForScript(obj){
+  return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
+}
+
+function widgetScriptBody(bot, extra){
+  return '(' + absWidgetMain.toString() + ')(' + jsonForScript(widgetConfig(bot, extra)) + ');';
+}
+
+function buildWidgetJS(bot){
+  return '/* AI Bot Studio widget — ' + bot.name + '\n' +
+    '   Upload this file to your site and add this tag before the closing body tag:\n' +
+    '   <scr' + 'ipt src="' + safeName(bot.name) + '-widget.js"></scr' + 'ipt> */\n' +
+    widgetScriptBody(bot) + '\n';
+}
+
+function buildWidgetPage(bot){
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '<title>' + esc(bot.name) + '</title>\n' +
+    '<style>html,body{margin:0;height:100%;background:' + bot.theme.bg + '}</style>\n' +
+    '</head>\n<body>\n<scr' + 'ipt>\n' + widgetScriptBody(bot, { fullpage: true }) + '\n</scr' + 'ipt>\n</body>\n</html>\n';
+}
+
+function buildTestPage(bot){
+  var b = esc(bot.name);
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    '<title>Demo shop page — with ' + b + '</title>\n<style>\n' +
+    'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1b1b2f;background:#faf8f4}\n' +
+    'header{display:flex;align-items:center;gap:14px;padding:16px 28px;background:#fff;border-bottom:1px solid #eee6da}\n' +
+    'header b{font-size:17px}header nav{margin-left:auto;display:flex;gap:16px;font-size:14px;color:#6a6a86}\n' +
+    '.hero{padding:56px 28px;background:linear-gradient(135deg,#fff7ed,#ffe9d6)}\n' +
+    '.hero h1{margin:0 0 10px;font-size:38px;line-height:1.15}.hero p{margin:0;color:#6a6a86;max-width:46em}\n' +
+    'main{padding:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}\n' +
+    '.card{background:#fff;border:1px solid #eee6da;border-radius:16px;padding:16px}\n' +
+    '.card .ph{height:120px;border-radius:12px;background:linear-gradient(135deg,#ffe0c2,#ffc9a3);margin-bottom:12px}\n' +
+    '.card b{display:block;margin-bottom:4px}.card span{color:#6a6a86;font-size:14px}\n' +
+    'footer{padding:22px 28px;color:#8a8a9c;font-size:13px;border-top:1px solid #eee6da}\n' +
+    '.note{margin:0 28px 24px;padding:12px 14px;border:1px dashed #cbbfa9;border-radius:12px;font-size:13px;color:#6a6a86;background:#fff}\n' +
+    '</style>\n</head>\n<body>\n' +
+    '<header><b>Kala Store</b><nav><span>Shop</span><span>Orders</span><span>Help</span></nav></header>\n' +
+    '<div class="hero"><h1>Handmade, shipped across India</h1><p>This is a demo page so you can see the bot sitting on a real site. It is not your website.</p></div>\n' +
+    '<div class="note">The chat bubble in the bottom-right corner is ' + b + '. Ask it something.</div>\n' +
+    '<main>\n' +
+    '<div class="card"><div class="ph"></div><b>Cotton kurta set</b><span>Rs 1,499 · sizes S to XXL</span></div>\n' +
+    '<div class="card"><div class="ph"></div><b>Linen shirt</b><span>Rs 999 · sizes M to XL</span></div>\n' +
+    '<div class="card"><div class="ph"></div><b>Block-print dupatta</b><span>Rs 649 · one size</span></div>\n' +
+    '</main>\n' +
+    '<footer>Demo page generated by AI Bot Studio — delete it once you have tested the widget.</footer>\n' +
+    '<scr' + 'ipt>\n' + widgetScriptBody(bot) + '\n</scr' + 'ipt>\n</body>\n</html>\n';
+}
+
+function buildBookmarklet(bot){
+  var code = '(' + absWidgetMain.toString() + ')(' + jsonForScript(widgetConfig(bot)) + ');';
+  return 'javascript:' + encodeURIComponent(code);
+}
+
+/* ------------------------- deployments store ------------------------- */
+function addDeployment(botId, url, method){
+  var d = { id: uid('dep'), botId: botId, url: (url || '').trim(), method: method,
+    ts: Date.now(), installed: false };
+  state.deployments.unshift(d);
+  if (state.deployments.length > 40) state.deployments.length = 40;
+  logActivity('Added ' + (state.bots.find(function(b){ return b.id === botId; }) || {}).name + ' to a page' +
+    (d.url ? ': ' + d.url : ''), 'globe');
+  save();
+  return d;
+}
+
+/* ------------------------- the Add to Website view ------------------------- */
+var deployState = { botId: null, url: '', method: 'script' };
+
+var DEPLOY_METHODS = [
+  { id: 'script', name: 'Script tag', tag: 'A page you can edit',
+    blurb: 'Best for your own site. Upload one .js file and paste one line before the closing body tag. The chat bubble then appears on every page that includes the tag.' },
+  { id: 'iframe', name: 'Embed block', tag: 'Page builder / product section',
+    blurb: 'For Shopify, WordPress, Wix, Blogger or any place with a Custom HTML block. Upload the chat page and paste the iframe where the bot should sit — a product section, a landing page or a help page.' },
+  { id: 'bookmarklet', name: 'Bookmarklet', tag: 'Any page — nothing to edit',
+    blurb: 'Works on a page you cannot edit, and even on a page that already has a chat bot: drag the link to your bookmarks bar, open the page and click it. The bot appears on that page in your browser only.' }
+];
+
+function viewDeploy(v){
+  if (!state.bots.length) {
+    v.innerHTML = '<div class="page-head"><div><h1>Add to Website</h1></div></div>' +
+      '<div class="empty"><b>No bots yet</b><button class="btn primary" onclick="go(\'create\')">Create a bot first</button></div>';
+    return;
+  }
+  if (!deployState.botId || !state.bots.some(function(b){ return b.id === deployState.botId; })) deployState.botId = state.bots[0].id;
+  var bot = state.bots.find(function(b){ return b.id === deployState.botId; });
+  var m = deployState.method;
+  var file = safeName(bot.name);
+
+  var snippet =
+    m === 'script' ? '<scr' + 'ipt src="' + file + '-widget.js"></scr' + 'ipt>' :
+    m === 'iframe' ? '<iframe src="https://YOUR-SITE.com/' + file + '-chat.html"\n        style="width:380px;height:560px;border:0;border-radius:16px"\n        title="Chat with ' + esc(bot.name) + '"></iframe>' :
+    buildBookmarklet(bot);
+
+  var steps =
+    m === 'script' ? [
+      'Download <b>' + file + '-widget.js</b> below and upload it to your site (next to your page, or to GitHub Pages, Netlify, cPanel — anywhere the page can load it from).',
+      'Paste the snippet below just before the closing <b>&lt;/body&gt;</b> tag of the page.',
+      'Open the page. A chat bubble appears in the bottom-right corner and the bot answers from its knowledge.'
+    ] : m === 'iframe' ? [
+      'Download <b>' + file + '-chat.html</b> below and upload it to your site. It is a full chat page with the bot inside.',
+      'In your page builder, add a <b>Custom HTML</b> block where the bot should appear (a product section, sidebar, footer).',
+      'Paste the snippet below into that block and replace <b>YOUR-SITE.com</b> with the address where you uploaded the file.'
+    ] : [
+      'Drag the bookmarklet link below to your bookmarks bar (or copy the code and create a bookmark whose URL is that code).',
+      'Open the page you want — your own or any other site, with or without an existing chat bot.',
+      'Click the bookmark. The bot appears in the corner of that page, in your browser only. Refresh the page and it is gone again.'
+    ];
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Add to Website</h1>' +
+      '<p>Turn this bot into a file you can put on a live page — a script tag, an embed block, or a bookmarklet for a page you cannot edit.</p></div></div>' +
+
+    '<div class="card"><div class="card-head"><h2>1 · Which bot?</h2>' +
+      '<span class="tag info">' + bot.knowledge.length + ' sources · ' + ((bot.learning && bot.learning.learned.length) || 0) + ' learned</span></div>' +
+      '<select style="width:auto" onchange="deployState.botId=this.value;render()">' +
+        state.bots.map(function(b){ return '<option value="' + b.id + '"' + (b.id === deployState.botId ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') +
+      '</select>' +
+      (bot.status !== 'published' ? '<p class="small" style="margin-top:8px;color:var(--warn)">This bot is still a draft. The widget uses the current draft — publish first if you want the live version.</p>' : '') +
+    '</div>' +
+
+    '<div class="card"><div class="card-head"><h2>2 · What kind of page is it?</h2></div>' +
+      '<div class="grid g3">' + DEPLOY_METHODS.map(function(d){
+        return '<button class="bot-card" style="text-align:left;font-family:inherit;' + (m === d.id ? 'border-color:var(--accent)' : '') + '" onclick="deploySetMethod(\'' + d.id + '\')">' +
+          '<span class="tag ' + (m === d.id ? 'info' : '') + '">' + esc(d.tag) + '</span>' +
+          '<b style="font-size:15px">' + esc(d.name) + '</b>' +
+          '<span class="desc" style="-webkit-line-clamp:4">' + esc(d.blurb) + '</span></button>';
+      }).join('') + '</div>' +
+    '</div>' +
+
+    '<div class="card"><div class="card-head"><h2>3 · The page address (optional)</h2>' +
+      '<span class="muted small">saved with the deployment</span></div>' +
+      '<div class="row wrap">' +
+        '<input type="text" id="deployUrl" placeholder="https://myshop.in/products/kurta" value="' + esc(deployState.url) + '" oninput="deployState.url=this.value" style="flex:1;min-width:240px">' +
+        '<button class="btn" onclick="deployOpenUrl()">' + icon('globe', 15) + ' Open page</button>' +
+        '<button class="btn primary" onclick="saveDeployment()">' + icon('check', 15) + ' Save this deployment</button>' +
+      '</div>' +
+      '<p class="small muted" style="margin-top:8px">This prototype runs offline and cannot reach your site, so it does not check or edit the page. It builds the files, the code and a checklist — you paste the code once.</p>' +
+    '</div>' +
+
+    '<div class="card"><div class="card-head"><h2>4 · Install it</h2>' +
+      '<span class="tag">' + esc(DEPLOY_METHODS.find(function(d){ return d.id === m; }).name) + '</span></div>' +
+      '<div class="stack">' +
+        steps.map(function(s, i){
+          return '<div class="row" style="align-items:flex-start"><span class="tag info">' + (i + 1) + '</span>' +
+            '<div class="grow" style="font-size:13px">' + s + '</div></div>';
+        }).join('') +
+        '<pre class="code" id="deploySnip" style="white-space:pre-wrap;word-break:break-all">' + esc(snippet) + '</pre>' +
+        '<div class="row wrap">' +
+          '<button class="btn sm" onclick="copyDeploySnippet()">' + icon('copy', 13) + ' Copy snippet</button>' +
+          (m === 'bookmarklet' ? '<a class="btn sm primary" id="bmLink" href="' + esc(snippet) + '" draggable="true" onclick="event.preventDefault();toast(\'Drag this link to your bookmarks bar, then click it on any page\')">' + icon('spark', 13) + ' Add bot to any page (drag me)</a>' : '') +
+          '<button class="btn sm" onclick="downloadDeployFile(\'js\')">' + icon('download', 13) + ' Download ' + file + '-widget.js</button>' +
+          '<button class="btn sm" onclick="downloadDeployFile(\'page\')">' + icon('download', 13) + ' Download ' + file + '-chat.html</button>' +
+          '<button class="btn sm" onclick="downloadDeployFile(\'test\')">' + icon('download', 13) + ' Download demo page</button>' +
+          '<button class="btn sm" onclick="openDeployPreview(\'page\')">' + icon('play', 13) + ' Preview chat page</button>' +
+          '<button class="btn sm" onclick="openDeployPreview(\'test\')">' + icon('play', 13) + ' Preview on a demo page</button>' +
+        '</div>' +
+        '<p class="small muted">The widget file carries this bot inside it: name, theme, knowledge sources and learned answers. It needs no server and no key — it answers with the same offline demo engine as the preview.</p>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card"><div class="card-head"><h2>Saved deployments</h2><span class="tag">' + state.deployments.length + '</span></div>' +
+      (state.deployments.length ? '<div class="list">' + state.deployments.map(function(d){
+        var b = state.bots.find(function(x){ return x.id === d.botId; });
+        var mm = DEPLOY_METHODS.find(function(x){ return x.id === d.method; });
+        return '<div class="list-row"><span class="tag info">' + icon('globe', 13) + '</span>' +
+          '<div class="grow"><b>' + (d.url ? esc(d.url) : 'No page address saved') + '</b>' +
+          '<small>' + (b ? esc(b.name) : 'Deleted bot') + ' · ' + (mm ? mm.name : d.method) + ' · ' + timeAgo(d.ts) + '</small></div>' +
+          '<span class="tag ' + (d.installed ? 'ok' : 'warn') + '">' + (d.installed ? 'Installed' : 'Waiting for install') + '</span>' +
+          (d.url ? '<button class="btn sm" onclick="window.open(\'' + esc(d.url) + '\',\'_blank\')">Open</button>' : '') +
+          '<button class="btn sm" onclick="toggleDeployment(\'' + d.id + '\')">' + (d.installed ? 'Mark pending' : 'Mark installed') + '</button>' +
+          '<button class="btn sm danger" onclick="removeDeployment(\'' + d.id + '\')">' + icon('trash', 13) + '</button></div>';
+      }).join('') + '</div>'
+      : '<div class="empty"><b>No deployments yet</b>Pick a method above, paste your page address and press Save this deployment.</div>') +
+    '</div>';
+}
+
+function deploySetMethod(id){ deployState.method = id; render(); }
+
+function deployBot(){ return state.bots.find(function(b){ return b.id === deployState.botId; }); }
+
+function deployOpenUrl(){
+  var u = (deployState.url || '').trim();
+  if (!/^https?:\/\//i.test(u)) { toast('Enter a full address starting with https://', 'warn'); return; }
+  window.open(u, '_blank');
+}
+
+function saveDeployment(){
+  var bot = deployBot();
+  if (!bot) return;
+  var u = (deployState.url || '').trim();
+  if (u && !/^https?:\/\//i.test(u)) { toast('Enter a full address starting with https://', 'warn'); return; }
+  addDeployment(bot.id, u, deployState.method);
+  render();
+  toast('Deployment saved — waiting for install');
+}
+
+function toggleDeployment(id){
+  var d = state.deployments.find(function(x){ return x.id === id; });
+  if (!d) return;
+  d.installed = !d.installed;
+  save(); render();
+  toast(d.installed ? 'Marked as installed' : 'Marked as waiting for install');
+}
+function removeDeployment(id){
+  state.deployments = state.deployments.filter(function(x){ return x.id !== id; });
+  save(); render(); toast('Deployment removed');
+}
+
+function copyDeploySnippet(){
+  var el = document.getElementById('deploySnip');
+  if (!el) return;
+  var t = el.textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function(){ toast('Copied'); }, function(){ toast('Copy failed — select the text manually', 'warn'); });
+  } else { toast('Clipboard is not available here', 'warn'); }
+}
+
+function downloadDeployFile(kind){
+  var bot = deployBot();
+  if (!bot) return;
+  var file = safeName(bot.name);
+  if (kind === 'js') downloadFile(file + '-widget.js', buildWidgetJS(bot), 'text/javascript');
+  else if (kind === 'page') downloadFile(file + '-chat.html', buildWidgetPage(bot), 'text/html');
+  else downloadFile(file + '-demo-page.html', buildTestPage(bot), 'text/html');
+  toast('File downloaded');
+}
+
+function openDeployPreview(kind){
+  var bot = deployBot();
+  if (!bot) return;
+  var html = kind === 'test' ? buildTestPage(bot) : buildWidgetPage(bot);
+  var blob = new Blob([html], { type: 'text/html' });
+  var url = URL.createObjectURL(blob);
+  var w = window.open(url, '_blank');
+  if (!w) toast('The browser blocked the new tab — use Download instead', 'warn');
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+/* =====================================================================
+   INIT
+   ===================================================================== */
+window.addEventListener('hashchange', render);
+load();
+document.documentElement.setAttribute('data-theme', state.settings.theme || 'light');
+if (!location.hash) location.hash = '#/dashboard';
+render();
+</script>
+</body>
+</html>

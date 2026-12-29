@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Bot Studio — How to use and train it (animated tutorial)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#faf6ef; --paper-2:#f3ece0; --surface:#fffdf8; --surface-2:#f7f1e6;
+  --ink:#201a14; --ink-2:#5a5045; --ink-3:#8a7d6d;
+  --line:rgba(32,26,20,.14); --line-2:rgba(32,26,20,.08);
+  --accent:#c2410c; --accent-soft:#fbe6d9; --accent-ink:#fff;
+  --sage:#4d7c0f; --sage-soft:#e6f0d5;
+  --shadow:0 10px 30px rgba(60,40,20,.08);
+  --font-head:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#16120d; --paper-2:#1d1811; --surface:#1f1a13; --surface-2:#272016;
+    --ink:#f2ebdf; --ink-2:#c3b7a5; --ink-3:#8d8171;
+    --line:rgba(242,235,223,.16); --line-2:rgba(242,235,223,.09);
+    --accent:#f08a4b; --accent-soft:#3a2416; --accent-ink:#1a1209;
+    --sage:#a3c463; --sage-soft:#26301a;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);
+  font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 12% 8%, rgba(194,65,12,.06), transparent 42%),
+                   radial-gradient(circle at 88% 0%, rgba(77,124,15,.05), transparent 38%);}
+h1,h2,h3,h4{margin:0;font-family:var(--font-head);font-weight:400;line-height:1.1;letter-spacing:.01em}
+p{margin:0}
+a{color:inherit}
+code,.mono{font-family:var(--font-mono);font-size:.86em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+
+/* progress bar */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:60;transition:width .1s linear}
+
+/* top nav */
+.topnav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line-2)}
+.topnav__in{display:flex;align-items:center;gap:18px;padding:10px 22px;max-width:1120px;margin:0 auto;overflow-x:auto}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+.topnav a.lnk{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap;padding:4px 2px;border-bottom:1.5px solid transparent}
+.topnav a.lnk:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* hero */
+.hero{padding:70px 0 40px;position:relative}
+.hero__grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.kicker{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:clamp(40px,6vw,68px);margin:12px 0 14px}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero p.lead{font-size:18px;color:var(--ink-2);max-width:34em}
+.hero__meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.pill{font-family:var(--font-mono);font-size:11.5px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);background:var(--surface)}
+
+/* hero chat card */
+.herochat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.herochat__head{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line-2)}
+.herochat__av{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-family:var(--font-mono);font-size:12px}
+.herochat__head b{font-size:14px;display:block}
+.herochat__head small{font-size:11.5px;color:var(--ink-3)}
+.herochat__body{padding:14px 0 4px;display:flex;flex-direction:column;gap:10px;min-height:190px}
+.bub{max-width:86%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45}
+.bub--user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.bub--bot{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line-2);border-bottom-left-radius:4px}
+.bub small{display:block;margin-top:6px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
+.bub--learned{border-color:var(--sage);background:var(--sage-soft)}
+.bub--learned small{color:var(--sage)}
+
+/* sections */
+section{padding:56px 0;border-top:1px solid var(--line-2)}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.sec-num{font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+.sec-head h2{font-size:clamp(28px,4vw,42px)}
+.sec-sub{color:var(--ink-2);max-width:52em;margin-bottom:26px}
+
+/* quick start steps */
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.qs__card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;
+  display:flex;flex-direction:column;gap:8px}
+.qs__n{font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+.qs__card h3{font-size:22px}
+.qs__card p{font-size:14px;color:var(--ink-2)}
+.qs__card code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
+
+/* ---------- animated demo ---------- */
+.demo{background:var(--paper-2);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.demo__grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+.stage{display:grid;grid-template-columns:1.25fr .9fr;gap:14px;align-items:start}
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:430px}
+.chat__head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line-2);background:var(--surface-2)}
+.chat__av{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-mono);font-size:11px}
+.chat__head b{font-size:13.5px;display:block;line-height:1.2}
+.chat__head small{font-size:11px;color:var(--ink-3)}
+.chat__body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat__chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+.chip--new{border-color:var(--sage);color:var(--sage);background:var(--sage-soft)}
+.chat__input{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line-2);background:var(--surface-2)}
+.chat__input span{flex:1;font-size:12.5px;color:var(--ink-3);padding:7px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2)}
+.chat__input b{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px}
+
+.msg{display:flex;gap:8px;max-width:92%;animation:pop .32s ease both}
+.msg--user{align-self:flex-end;flex-direction:row-reverse}
+.msg__b{padding:9px 12px;border-radius:13px;font-size:13.2px;line-height:1.45}
+.msg--user .msg__b{background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg--bot .msg__b{background:var(--surface-2);border:1px solid var(--line-2);border-bottom-left-radius:4px}
+.msg__src{display:block;margin-top:5px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
+.msg--learned .msg__b{border-color:var(--sage);background:var(--sage-soft)}
+.msg--learned .msg__src{color:var(--sage)}
+.fb{display:flex;gap:4px;margin-top:5px}
+.fb span{width:22px;height:22px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--ink-3);background:var(--surface)}
+.fb span.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.sidepanel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;height:430px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.sidepanel h4{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.sidepanel h4 span{color:var(--accent)}
+.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.4px;background:var(--surface-2);
+  animation:pop .32s ease both}
+.item b{display:block;font-size:12.6px;font-weight:600}
+.item small{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
+.item--new{border-color:var(--sage);background:var(--sage-soft)}
+.item--new small{color:var(--sage)}
+.sidepanel .empty{font-size:12px;color:var(--ink-3);border:1px dashed var(--line);border-radius:10px;padding:10px}
+
+.demo__side{display:flex;flex-direction:column;gap:12px}
+.stepnum{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.demo__side h3{font-size:26px;line-height:1.15}
+.demo__side p{font-size:14.5px;color:var(--ink-2)}
+.dots{display:flex;gap:6px;margin-top:4px}
+.dots button{width:26px;height:6px;border-radius:99px;border:0;background:var(--line);cursor:pointer;padding:0}
+.dots button.on{background:var(--accent)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{font-family:var(--font-body);font-size:13px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn--primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn--primary:hover{color:var(--accent-ink);opacity:.92}
+.note{font-size:12.5px;color:var(--ink-3);font-family:var(--font-mono)}
+
+/* ---------- training loop ---------- */
+.loop{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:10px}
+.loop__track{position:absolute;left:6%;right:6%;top:26px;height:2px;background:var(--line);border-radius:2px}
+.loop__dot{position:absolute;top:20px;left:6%;width:14px;height:14px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-soft);animation:travel 10s linear infinite}
+@keyframes travel{0%{left:6%}100%{left:calc(94% - 14px)}}
+.loop__n{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;padding-top:52px;
+  animation:nodelight 10s linear infinite}
+.loop__n::before{content:"";position:absolute;left:14px;top:20px;width:14px;height:14px;border-radius:50%;background:var(--line);
+  transition:background .3s}
+.loop__n b{display:block;font-size:15px}
+.loop__n small{display:block;font-size:12.6px;color:var(--ink-2);margin-top:4px}
+@keyframes nodelight{0%,19%{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  20%,100%{border-color:var(--line);box-shadow:none}}
+.loop__n:nth-child(3){animation-delay:2s}
+.loop__n:nth-child(4){animation-delay:4s}
+.loop__n:nth-child(5){animation-delay:6s}
+.loop__n:nth-child(6){animation-delay:8s}
+
+/* ---------- examples ---------- */
+.ex{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ex__card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ex__card h3{font-size:22px}
+.ex__tag{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.ex__row{font-size:13.4px;border-top:1px dashed var(--line);padding-top:9px}
+.ex__row em{font-style:normal;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:3px}
+.ex__row.before{color:var(--ink-3)}
+.ex__row.after{color:var(--ink)}
+
+/* ---------- table ---------- */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line-2);vertical-align:top}
+th{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);
+  background:var(--surface-2);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface-2)}
+td code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
+.yes{color:var(--sage);font-weight:600}
+.no{color:var(--ink-3)}
+
+/* ---------- reality split ---------- */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.split__col{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--surface)}
+.split__col h3{font-size:24px;margin-bottom:10px}
+.split__col ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink-2)}
+.split__col li{margin-bottom:6px}
+.split__col--yes{border-color:var(--sage)}
+.split__col--yes h3{color:var(--sage)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+
+footer{border-top:1px solid var(--line-2);padding:30px 0 50px;color:var(--ink-3);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .hero__grid,.demo__grid,.split{grid-template-columns:1fr}
+  .stage{grid-template-columns:1fr}
+  .chat,.sidepanel{height:auto}
+  .sidepanel{max-height:280px}
+  .qs{grid-template-columns:repeat(2,1fr)}
+  .ex{grid-template-columns:1fr}
+  .loop{grid-template-columns:1fr 1fr}
+  .loop__track,.loop__dot{display:none}
+  .loop__n{padding-top:14px;animation:none;border-color:var(--line)}
+  .loop__n::before{display:none}
+}
+@media (max-width:620px){
+  .qs{grid-template-columns:1fr}
+  .loop{grid-template-columns:1fr}
+  section{padding:40px 0}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+  .rv{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<nav class="topnav">
+  <div class="topnav__in">
+    <span class="brand"><i></i>AI Bot Studio · Tutorial</span>
+    <a class="lnk" href="#tour">Quick tour</a>
+    <a class="lnk" href="#demo">Animated demo</a>
+    <a class="lnk" href="#loop">Training loop</a>
+    <a class="lnk" href="#examples">Examples</a>
+    <a class="lnk" href="#screens">Screens</a>
+    <a class="lnk" href="#reality">What's real</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero__grid">
+    <div>
+      <span class="kicker">Prototype 0.2.0 · interactive tutorial</span>
+      <h1>How to use it,<br>and how to <em>train</em> it</h1>
+      <p class="lead">AI Bot Studio is one HTML file that builds bots. This page shows the two things that
+        matter: making a bot in a few minutes, and the continuous-learning loop that makes it better
+        with every question it receives.</p>
+      <div class="hero__meta">
+        <span class="pill">no install · opens in a browser</span>
+        <span class="pill">saves in localStorage</span>
+        <span class="pill">~8 min read</span>
+      </div>
+    </div>
+    <div class="herochat" aria-label="Example conversation">
+      <div class="herochat__head">
+        <span class="herochat__av">AI</span>
+        <div><b>Customer Support Bot</b><small>● Online · learning on</small></div>
+      </div>
+      <div class="herochat__body">
+        <div class="bub bub--user">Do you have a store in Pune?</div>
+        <div class="bub bub--bot">I could not find that in my knowledge sources yet.<small>fallback → question queued</small></div>
+        <div class="bub bub--user">Is there a store in Pune</div>
+        <div class="bub bub--bot bub--learned">We do not have a store in Pune yet. We deliver there in 3 to 5 days.<small>Taught by you</small></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="tour">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Quick tour: four moves</h2></div>
+    <p class="sec-sub">Open <code>AI_Bot_Studio_Prototype.html</code> by double-clicking it. Every screen
+      is on the left sidebar, and everything is stored in this browser.</p>
+    <div class="qs">
+      <div class="qs__card rv"><span class="qs__n">Step 01</span><h3>Create</h3>
+        <p>Go to <b>Create Bot</b>. Type one sentence, press <b>Generate</b>, check the fields, press
+          <b>Create bot</b>. Or pick one of nine templates.</p></div>
+      <div class="qs__card rv"><span class="qs__n">Step 02</span><h3>Shape</h3>
+        <p>In <b>Live Editor</b> the left panel edits and the right side shows the real chat. Change the
+          theme, the welcome message, the suggested prompts — instantly.</p></div>
+      <div class="qs__card rv"><span class="qs__n">Step 03</span><h3>Teach</h3>
+        <p>Open the <b>Learning</b> tab, switch on <b>Continuous learning</b>. Ask a question the bot
+          misses, then teach the answer in the queue.</p></div>
+      <div class="qs__card rv"><span class="qs__n">Step 04</span><h3>Publish</h3>
+        <p>Press <b>Publish</b>. Draft and live are separate — experiments never change the published
+          bot until you press it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2>The training loop, animated</h2></div>
+    <p class="sec-sub">Six frames of the real workflow. Press play to watch it run, or step through with
+      the arrows. Everything shown here happens in the prototype's Learning tab.</p>
+
+    <div class="demo">
+      <div class="demo__grid">
+        <div class="stage">
+          <div class="chat" aria-live="polite">
+            <div class="chat__head">
+              <span class="chat__av">AI</span>
+              <div><b>Customer Support Bot</b><small>● Online</small></div>
+            </div>
+            <div class="chat__body" id="chatBody"></div>
+            <div class="chat__chips" id="chatChips"></div>
+            <div class="chat__input"><span>Type your message…</span><b>➤</b></div>
+          </div>
+          <div class="sidepanel">
+            <h4>Learning · <span>Unanswered</span></h4>
+            <div id="queueBox"></div>
+            <h4>What the bot has <span>learned</span></h4>
+            <div id="learnedBox"></div>
+          </div>
+        </div>
+
+        <aside class="demo__side">
+          <span class="stepnum" id="stepNum">Frame 1 of 6</span>
+          <h3 id="stepTitle">Ask a question the bot knows</h3>
+          <p id="stepText"></p>
+          <div class="dots" id="dots" role="tablist" aria-label="Frames"></div>
+          <div class="controls">
+            <button class="btn btn--primary" id="playBtn" type="button">Pause</button>
+            <button class="btn" id="prevBtn" type="button">← Previous</button>
+            <button class="btn" id="nextBtn" type="button">Next →</button>
+            <button class="btn" id="restartBtn" type="button">Restart</button>
+          </div>
+          <p class="note">Frames advance on their own every 4.5 s while playing.</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2>The training loop</h2></div>
+    <p class="sec-sub">Continuous learning is one switch, but it does five things. Each frame of the demo
+      above is one of these nodes.</p>
+    <div class="loop">
+      <div class="loop__track"></div>
+      <div class="loop__dot"></div>
+      <div class="loop__n"><b>1 · Log the input</b><small>Every message in the preview and in voice sessions is recorded with what it matched.</small></div>
+      <div class="loop__n"><b>2 · Reinforce</b><small>A matched question becomes an alias for the chunk that answered it, so a rephrasing still works.</small></div>
+      <div class="loop__n"><b>3 · Queue the miss</b><small>No match? The question lands in Unanswered with a count of how often it was asked.</small></div>
+      <div class="loop__n"><b>4 · Teach</b><small>You write the answer (or press thumbs-up on a good reply) — it becomes a learned answer.</small></div>
+      <div class="loop__n"><b>5 · Suggest</b><small>A question asked twice or more becomes a chip above the composer.</small></div>
+    </div>
+    <p class="note" style="margin-top:14px">Answer order: learned answers → knowledge sources → built-in intents → fallback (queued).</p>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Three worked examples</h2></div>
+    <p class="sec-sub">Copy these into your own bots. Each one is a real question, the before state and the
+      after state once the bot has been trained.</p>
+    <div class="ex">
+      <div class="ex__card rv">
+        <span class="ex__tag">Customer support</span>
+        <h3>Store in Pune</h3>
+        <div class="ex__row before"><em>Before</em>“I could not find that in my knowledge sources yet.”</div>
+        <div class="ex__row"><em>Teach</em>“We do not have a store in Pune yet. We deliver there in 3 to 5 days.”</div>
+        <div class="ex__row after"><em>After</em>“We do not have a store in Pune yet. We deliver there in 3 to 5 days.” <small>Taught by you</small></div>
+      </div>
+      <div class="ex__card rv">
+        <span class="ex__tag">Education</span>
+        <h3>Exam date</h3>
+        <div class="ex__row before"><em>Before</em>“I could not find that in my knowledge sources yet.”</div>
+        <div class="ex__row"><em>Teach</em>“The science paper is on 12 March, from 10 am to 1 pm.”</div>
+        <div class="ex__row after"><em>After</em>“The science paper is on 12 March, from 10 am to 1 pm.” <small>Taught by you</small></div>
+      </div>
+      <div class="ex__card rv">
+        <span class="ex__tag">E-commerce</span>
+        <h3>Bulk discount</h3>
+        <div class="ex__row before"><em>Before</em>Fallback — the question sits in the queue, asked 2×</div>
+        <div class="ex__row"><em>Teach</em>“Orders of 10 pieces or more get 15% off. Write to sales@example.com.”</div>
+        <div class="ex__row after"><em>After</em>The answer, plus the question becomes a suggestion chip</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2>What each screen is for</h2></div>
+    <p class="sec-sub">Fourteen screens, one workspace. The sidebar order matches the table.</p>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Screen</th><th>What you do there</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Dashboard</td><td>Counters, a 14-day message chart and the activity log — all from your own data</td><td class="yes">works</td></tr>
+          <tr><td>My Bots</td><td>Edit, duplicate, export or delete any bot</td><td class="yes">works</td></tr>
+          <tr><td>Create Bot</td><td>Describe a bot or pick a template; every field stays editable</td><td class="yes">works</td></tr>
+          <tr><td>Live Editor</td><td>Content · Appearance · Advanced · Learning, beside a live preview</td><td class="yes">works</td></tr>
+          <tr><td>Conversations</td><td>Every saved transcript with the sources it used</td><td class="yes">works</td></tr>
+          <tr><td>Knowledge Base</td><td>Add text or TXT / MD / CSV / JSON / HTML sources; see the chunks</td><td class="yes">works</td></tr>
+          <tr><td>AI Models</td><td>Provider cards — only the offline demo engine is active</td><td class="no">needs backend</td></tr>
+          <tr><td>Voice &amp; Video</td><td>Mic session, spoken replies, camera preview, captions</td><td class="yes">works</td></tr>
+          <tr><td>Integrations</td><td>Twelve connector stubs, all Not connected</td><td class="no">needs backend</td></tr>
+          <tr><td>Workflows</td><td>Node list per bot with a simulated run preview</td><td class="no">simulated</td></tr>
+          <tr><td>Analytics</td><td>Computed from this browser's data only</td><td class="yes">works</td></tr>
+          <tr><td>Team Management</td><td>Local member list with roles</td><td class="no">local only</td></tr>
+          <tr><td>Billing &amp; Usage</td><td>Message, voice and video counters</td><td class="no">no billing</td></tr>
+          <tr><td>Settings</td><td>Theme, export / import all data, reset, build stamp</td><td class="yes">works</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="reality">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06</span><h2>What is real, and what is not yet</h2></div>
+    <p class="sec-sub">The prototype never pretends: anything that needs credentials says so on the card.</p>
+    <div class="split">
+      <div class="split__col split__col--yes">
+        <h3>Real in this file</h3>
+        <ul>
+          <li>Bot creation, live editing, undo / redo, draft and publish, version history</li>
+          <li>Theme, colour, typography, layout and component customisation</li>
+          <li>Knowledge sources, chunking, keyword retrieval with source labels</li>
+          <li>Continuous learning: log, alias, unanswered queue, teach, thumbs, chips</li>
+          <li>Speech recognition, speech synthesis, camera preview</li>
+          <li>Analytics from your own data, JSON export / import</li>
+        </ul>
+      </div>
+      <div class="split__col">
+        <h3>Needs the backend</h3>
+        <ul>
+          <li>Model providers — API keys must stay on a server</li>
+          <li>Embeddings and vector search; PDF, DOCX and URL ingestion</li>
+          <li>OAuth integrations: WhatsApp, Slack, CRM, Google, payments</li>
+          <li>A workflow execution engine</li>
+          <li>Accounts, enforced roles, usage metering, billing</li>
+          <li>Hosted embed widget, REST API, custom domains</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>AI Bot Studio — Prototype 0.2.0 · tutorial page built 27 December 2026</span>
+    <span>Companion files: AI_Bot_Studio_Tutorial.pdf · AI_Bot_Studio_Prototype.html</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- the six frames ---------------- */
+  var MSG_KNOW = { who: 'bot', text: 'Standard delivery takes 3 to 5 working days across India.', src: 'Shipping & Delivery Policy' };
+  var MSG_MISS = { who: 'bot', text: 'I could not find that in my knowledge sources yet. Try rephrasing, or add a source in Knowledge Base.' };
+  var TAUGHT = 'We do not have a store in Pune yet. We deliver there in 3 to 5 days.';
+
+  var FRAMES = [
+    {
+      title: 'Ask a question the bot knows',
+      text: 'The reply comes from the Shipping & Delivery Policy source. The source name sits under the bubble, so you always know where an answer came from. With learning on, this question is also stored as an alias for that chunk.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        MSG_KNOW
+      ],
+      queue: [],
+      learned: [],
+      chips: ['Track my order', 'Return a product', 'Talk to a human']
+    },
+    {
+      title: 'Confirm a good answer',
+      text: 'Press the thumbs-up button under the reply. The question and the reply become a learned answer labelled “From feedback”. The counter “Learned answers” goes up by one in the Learning tab.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src, feedback: 'up' }
+      ],
+      queue: [],
+      learned: [{ q: 'How long does delivery take?', label: 'From feedback' }],
+      chips: ['Track my order', 'Return a product', 'Talk to a human']
+    },
+    {
+      title: 'Ask something it cannot answer',
+      text: 'The bot searches its sources, finds no match and gives the fallback. The question does not disappear: it lands in Unanswered questions with a count, waiting for you.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src, feedback: 'up' },
+        { who: 'user', text: 'Do you have a store in Pune?' },
+        MSG_MISS
+      ],
+      queue: [{ q: 'Do you have a store in Pune?', count: 1 }],
+      learned: [{ q: 'How long does delivery take?', label: 'From feedback' }],
+      chips: ['Track my order', 'Return a product', 'Talk to a human']
+    },
+    {
+      title: 'Teach the answer',
+      text: 'Open the Learning tab, write the answer in the box under the question and press Teach this answer. The question leaves the queue and joins What the bot has learned, labelled “Taught by you”.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src, feedback: 'up' },
+        { who: 'user', text: 'Do you have a store in Pune?' },
+        MSG_MISS
+      ],
+      queue: [],
+      learned: [
+        { q: 'Do you have a store in Pune?', label: 'Taught by you', answer: TAUGHT },
+        { q: 'How long does delivery take?', label: 'From feedback' }
+      ],
+      chips: ['Track my order', 'Return a product', 'Talk to a human']
+    },
+    {
+      title: 'Ask again — it has learned',
+      text: 'The same question, worded slightly differently, now gets your answer with the label “Taught by you”. Learned answers are checked before the sources, so a taught answer always wins.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src, feedback: 'up' },
+        { who: 'user', text: 'Do you have a store in Pune?' },
+        MSG_MISS,
+        { who: 'user', text: 'Is there a store in Pune' },
+        { who: 'bot', text: TAUGHT, src: 'Taught by you', learned: true }
+      ],
+      queue: [],
+      learned: [
+        { q: 'Do you have a store in Pune?', label: 'Taught by you', answer: TAUGHT },
+        { q: 'How long does delivery take?', label: 'From feedback' }
+      ],
+      chips: ['Track my order', 'Return a product', 'Talk to a human']
+    },
+    {
+      title: 'Let the bot suggest',
+      text: 'Ask the same question a second time and it is added to Learned suggestion chips. It now shows as a chip above the composer, so the next visitor can tap it instead of typing.',
+      msgs: [
+        { who: 'user', text: 'How long does delivery take?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src, feedback: 'up' },
+        { who: 'user', text: 'Do you ship to Mumbai?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src },
+        { who: 'user', text: 'Do you ship to Mumbai?' },
+        { who: 'bot', text: MSG_KNOW.text, src: MSG_KNOW.src }
+      ],
+      queue: [],
+      learned: [
+        { q: 'Do you ship to Mumbai?', label: 'Learned suggestion chip' },
+        { q: 'Do you have a store in Pune?', label: 'Taught by you', answer: TAUGHT },
+        { q: 'How long does delivery take?', label: 'From feedback' }
+      ],
+      chips: ['Track my order', 'Return a product', 'Talk to a human', 'Do you ship to Mumbai?']
+    }
+  ];
+
+  var idx = 0, playing = true, timer = null, DURATION = 4500;
+
+  var chatBody = document.getElementById('chatBody');
+  var chatChips = document.getElementById('chatChips');
+  var queueBox = document.getElementById('queueBox');
+  var learnedBox = document.getElementById('learnedBox');
+  var dots = document.getElementById('dots');
+  var stepNum = document.getElementById('stepNum');
+  var stepTitle = document.getElementById('stepTitle');
+  var stepText = document.getElementById('stepText');
+  var playBtn = document.getElementById('playBtn');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function renderDots() {
+    var html = '';
+    for (var i = 0; i < FRAMES.length; i++) {
+      html += '<button type="button" class="' + (i === idx ? 'on' : '') + '" data-i="' + i +
+        '" aria-label="Frame ' + (i + 1) + '"></button>';
+    }
+    dots.innerHTML = html;
+  }
+
+  function render(i) {
+    idx = i;
+    var f = FRAMES[i];
+
+    chatBody.innerHTML = f.msgs.map(function (m, n) {
+      var cls = 'msg msg--' + m.who + (m.learned ? ' msg--learned' : '');
+      var fb = m.feedback
+        ? '<span class="fb"><span class="' + (m.feedback === 'up' ? 'on' : '') + '">&#9650;</span><span>&#9660;</span></span>'
+        : '';
+      return '<div class="' + cls + '" style="animation-delay:' + (n * 90) + 'ms">' +
+        '<div class="msg__b">' + esc(m.text) +
+        (m.src ? '<span class="msg__src">' + esc(m.src) + '</span>' : '') +
+        '</div>' + fb + '</div>';
+    }).join('');
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    chatChips.innerHTML = f.chips.map(function (c, n) {
+      var isNew = i === FRAMES.length - 1 && n === f.chips.length - 1;
+      return '<span class="chip' + (isNew ? ' chip--new' : '') + '">' + esc(c) + '</span>';
+    }).join('');
+
+    queueBox.innerHTML = f.queue.length
+      ? f.queue.map(function (q) {
+          return '<div class="item"><b>' + esc(q.q) + '</b><small>asked ' + q.count + '× · waiting</small></div>';
+        }).join('')
+      : '<div class="empty">Nothing waiting.</div>';
+
+    learnedBox.innerHTML = f.learned.length
+      ? f.learned.map(function (l, n) {
+          return '<div class="item' + (n === 0 ? ' item--new' : '') + '"><b>' + esc(l.q) + '</b>' +
+            '<small>' + esc(l.label) + '</small></div>';
+        }).join('')
+      : '<div class="empty">Nothing learned yet.</div>';
+
+    stepNum.textContent = 'Frame ' + (i + 1) + ' of ' + FRAMES.length;
+    stepTitle.textContent = f.title;
+    stepText.textContent = f.text;
+    renderDots();
+  }
+
+  function next() { render((idx + 1) % FRAMES.length); }
+  function prev() { render((idx - 1 + FRAMES.length) % FRAMES.length); }
+
+  function startTimer() {
+    stopTimer();
+    if (playing) timer = setInterval(next, DURATION);
+  }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function setPlaying(v) {
+    playing = v;
+    playBtn.textContent = v ? 'Pause' : 'Play';
+    if (v) startTimer(); else stopTimer();
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function () { next(); startTimer(); });
+  document.getElementById('prevBtn').addEventListener('click', function () { prev(); startTimer(); });
+  document.getElementById('restartBtn').addEventListener('click', function () { render(0); startTimer(); });
+  playBtn.addEventListener('click', function () { setPlaying(!playing); });
+  dots.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    render(parseInt(b.getAttribute('data-i'), 10));
+    startTimer();
+  });
+
+  /* pause the timer while the demo is off-screen */
+  var demoSection = document.getElementById('demo');
+  if ('IntersectionObserver' in window) {
+    var vis = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { if (playing) startTimer(); }
+        else stopTimer();
+      });
+    }, { threshold: 0.25 });
+    vis.observe(demoSection);
+  }
+
+  /* ---------------- reveal on scroll ---------------- */
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  if ('IntersectionObserver' in window) {
+    var ro = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en, n) {
+        if (en.isIntersecting) {
+          en.target.style.transitionDelay = (n * 70) + 'ms';
+          en.target.classList.add('in');
+          ro.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    reveals.forEach(function (el) { ro.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------------- scroll progress ---------------- */
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---------------- boot ---------------- */
+  render(0);
+  startTimer();
+})();
+</script>
+</body>
+</html>

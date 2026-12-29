@@ -1,0 +1,14 @@
+{
+  "appId": "com.denny.aibotstudio",
+  "appName": "AI Bot Studio",
+  "webDir": "www",
+  "backgroundColor": "#f4f2ff",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

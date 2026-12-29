@@ -1,0 +1,20 @@
+{
+  "name": "aibotstudio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Bot Studio — create, customise, train and deploy AI bots. Single-file web app plus a Capacitor wrapper for Android.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build-web.js",
+    "cap:add:android": "npm run build && npx cap add android",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
