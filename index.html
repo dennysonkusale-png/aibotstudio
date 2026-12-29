@@ -193,6 +193,10 @@ input[type=color]{width:44px;height:34px;padding:2px;border-radius:9px;border:1p
 .pv-fb button:hover{color:var(--pv-a);border-color:var(--pv-a)}
 .pv-fb button.on{color:var(--pv-a);border-color:var(--pv-a);background:var(--accent-soft)}
 .pv-learned{font-size:10.5px;color:var(--pv-a);margin-top:4px;font-weight:600}
+.pv-speak{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.pv-speak:hover{color:var(--pv-a);border-color:var(--pv-a)}
+.pv-speak.on{color:var(--pv-a);border-color:var(--pv-a);background:var(--accent-soft)}
+.pv-fb .pv-speak{width:auto;height:auto;display:inline-flex;padding:2px 8px;font-size:11px}
 .pv-tabs{display:flex;justify-content:space-around;padding:6px 0 8px;border-top:1px solid var(--line);background:var(--surface);font-size:10.5px;color:var(--muted)}
 .pv-tabs span{display:flex;flex-direction:column;align-items:center;gap:2px}
 
@@ -271,7 +275,7 @@ pre.code{background:var(--surface-2);border:1px solid var(--line);border-radius:
    AI BOT STUDIO — single-file offline prototype
    No backend, no network calls. Everything is stored in this browser.
    ===================================================================== */
-var APP_VERSION = '0.3.0';
+var APP_VERSION = '0.4.0';
 var BUILD_STAMP = '27 Dec 2026';
 var LS_KEY = 'aibs_proto_v1';
 
@@ -330,6 +334,7 @@ var ICONS = {
   palette:'M12 3a9 9 0 1 0 0 18c1 0 2-.8 2-2s-1-1.5-1-2.5S13.5 15 15 15h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM7.5 10.5h.01M10 7.5h.01M14.5 7.5h.01',
   clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   dot:'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  volume:'M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
   thumbUp:'M7 10.5V20H4a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1zM7 10.5l4.2-6.6a1.6 1.6 0 0 1 2.9.9v3.7h4.3a2 2 0 0 1 2 2.4l-1.1 5.4A2 2 0 0 1 17.4 18H7',
   thumbDown:'M17 13.5V4h3a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1zM17 13.5l-4.2 6.6a1.6 1.6 0 0 1-2.9-.9v-3.7H5.6a2 2 0 0 1-2-2.4l1.1-5.4A2 2 0 0 1 6.6 6H17'
 };
@@ -442,6 +447,7 @@ function makeBot(spec){
     voice: !!spec.voice,
     video: !!spec.video,
     multiLang: !!spec.multiLang,
+    tts: !!spec.tts,
     knowledge: spec.knowledge || [],
     customCss: '',
     status: 'draft',
@@ -1246,6 +1252,7 @@ function viewStudio(v, id){
     studio.pvMessages = [{ role: 'bot', text: bot.welcome || 'Hi!', ts: Date.now(), sources: [] }];
     studio.pvConvId = null;
     studio.streaming = false;
+    stopSpeak();
     studio.lastPushLabel = '';
   }
 
@@ -1346,6 +1353,7 @@ function panelContent(bot){
       swRow('Voice chat', 'Microphone input and spoken replies', bot.voice, 'setField(\'voice\', this.checked)') +
       swRow('Video chat', 'Camera session (needs permission)', bot.video, 'setField(\'video\', this.checked)') +
       swRow('Multi-language', 'Show the language picker in the chat header', bot.multiLang, 'setField(\'multiLang\', this.checked)') +
+      swRow('Read replies aloud', 'Speak every bot reply with the device voice (speech synthesis)', !!bot.tts, 'setField(\'tts\', this.checked)') +
     '</div>' +
   '</div>';
 }
@@ -1611,6 +1619,39 @@ function pvFeedback(idx, dir){
   if (studio.tab === 'learning') renderPanel();
 }
 
+/* ------------------------- listen (text to speech) ------------------------- */
+var speech = { idx: null };
+
+function ttsSupported(){ return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; }
+
+function speakText(text, onEnd){
+  if (!ttsSupported()) return false;
+  try {
+    var u = new SpeechSynthesisUtterance(String(text || '').slice(0, 4000));
+    u.lang = 'en-IN';
+    u.onend = function(){ if (onEnd) onEnd(); };
+    u.onerror = function(){ if (onEnd) onEnd(); };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+
+function stopSpeak(){
+  if (ttsSupported()) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  speech.idx = null;
+}
+
+function pvSpeak(idx){
+  if (!ttsSupported()) { toast('This browser has no speech synthesis', 'warn'); return; }
+  if (speech.idx === idx) { stopSpeak(); renderPreview(); return; }
+  var m = studio.pvMessages[idx];
+  if (!m || !m.text) return;
+  speech.idx = idx;
+  speakText(m.text, function(){ if (speech.idx === idx) { speech.idx = null; renderPreview(); } });
+  renderPreview();
+}
+
 /* ------------------------- preview ------------------------- */
 function cssSanitise(css){
   var c = String(css || '');
@@ -1652,11 +1693,13 @@ function previewHTML(bot){
       (!isUser && t.avatar ? '<div class="av">' + icon('bot', 14) + '</div>' : '') +
       '<div><div class="bubble">' + bubble + '</div>' +
       (m.sources && m.sources.length ? '<div class="src">' + icon('book', 11) + ' ' + m.sources.map(esc).join(', ') + '</div>' : '') +
-      (!isUser && m.q && bot.learning && bot.learning.enabled ?
-        '<div class="pv-fb">' +
+      (function(){
+        var speakBtn = (!isUser && m.text) ? '<button class="pv-speak' + (speech.idx === idx ? ' on' : '') + '" onclick="pvSpeak(' + idx + ')" title="Listen to this reply">' + icon('volume', 13) + (speech.idx === idx ? 'Stop' : 'Listen') + '</button>' : '';
+        var fbBtns = (!isUser && m.q && bot.learning && bot.learning.enabled) ?
           '<button class="' + (m.feedback === 'up' ? 'on' : '') + '" onclick="pvFeedback(' + idx + ',\'up\')" title="Helpful — learn this answer">' + icon('thumbUp', 13) + '</button>' +
-          '<button class="' + (m.feedback === 'down' ? 'on' : '') + '" onclick="pvFeedback(' + idx + ',\'down\')" title="Not helpful — send to review">' + icon('thumbDown', 13) + '</button>' +
-        '</div>' + (m.feedback === 'up' ? '<div class="pv-learned">' + icon('check', 11) + ' Learned</div>' : '') : '') +
+          '<button class="' + (m.feedback === 'down' ? 'on' : '') + '" onclick="pvFeedback(' + idx + ',\'down\')" title="Not helpful — send to review">' + icon('thumbDown', 13) + '</button>' : '';
+        return (speakBtn || fbBtns) ? '<div class="pv-fb">' + speakBtn + fbBtns + '</div>' + (m.feedback === 'up' ? '<div class="pv-learned">' + icon('check', 11) + ' Learned</div>' : '') : '';
+      })() +
       '</div></div>';
   }).join('');
 
@@ -1711,6 +1754,7 @@ function pvSend(text){
   if (studio.streaming) return;
   text = String(text || '').trim();
   if (!text) return;
+  if (speech.idx !== null) stopSpeak();
   var bot = Studio.bot();
   var conv = ensurePvConversation(bot, text);
 
@@ -1739,6 +1783,13 @@ function pvSend(text){
       studio.pvMessages[studio.pvMessages.length - 1].text = full;
       conv.messages.push({ role: 'bot', text: full, ts: Date.now(), sources: reply.sources || [] });
       studio.streaming = false;
+      renderPreview();
+      if (Studio.pvBot().tts) {
+        var li = studio.pvMessages.length - 1;
+        speech.idx = li;
+        speakText(full, function(){ if (speech.idx === li) { speech.idx = null; renderPreview(); } });
+        renderPreview();
+      }
       save();
     }
   }, 22);
@@ -2501,6 +2552,10 @@ function absWidgetMain(CFG){
     '.m.bot .b{background:#fff;border:1px solid rgba(20,15,60,.1);color:#1b1b2f;border-bottom-left-radius:4px}' +
     '.m.user .b{background:linear-gradient(135deg,' + A + ',' + A2 + ');color:#fff;border-bottom-right-radius:4px}' +
     '.src{font-size:10.5px;color:#6a6a86;margin-top:4px}' +
+    '.bw{max-width:100%}' +
+    '.spk{margin-top:5px;font:inherit;font-size:11px;padding:2px 9px;border-radius:8px;border:1px solid rgba(20,15,60,.15);background:#fff;color:#6a6a86;cursor:pointer}' +
+    '.spk:hover{color:' + A + ';border-color:' + A + '}' +
+    '.spk.on{color:' + A + ';border-color:' + A + ';background:#f2eeff}' +
     '.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px;background:#fff}' +
     '.chips button{font:inherit;font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid rgba(20,15,60,.15);background:#fff;color:#1b1b2f;cursor:pointer}' +
     '.chips button:hover{border-color:' + A + ';color:' + A + '}' +
@@ -2540,21 +2595,50 @@ function absWidgetMain(CFG){
   var fab = root.querySelector('.fab');
   var closeBtn = root.querySelector('.x');
 
+  var speakingBtn = null;
+
+  function widgetSpeak(text, btn){
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return;
+    if (speakingBtn === btn) { window.speechSynthesis.cancel(); btn.classList.remove('on'); speakingBtn = null; return; }
+    window.speechSynthesis.cancel();
+    if (speakingBtn) speakingBtn.classList.remove('on');
+    var u = new SpeechSynthesisUtterance(String(text || '').slice(0, 4000));
+    u.lang = 'en-IN';
+    u.onend = function(){ btn.classList.remove('on'); if (speakingBtn === btn) speakingBtn = null; };
+    speakingBtn = btn;
+    btn.classList.add('on');
+    window.speechSynthesis.speak(u);
+  }
+
   function add(role, text, label){
     var m = document.createElement('div');
     m.className = 'm ' + role;
+    var w = document.createElement('div');
+    w.className = 'bw';
     var b = document.createElement('div');
     b.className = 'b';
     b.textContent = text;
-    m.appendChild(b);
+    w.appendChild(b);
     if (label) {
       var s = document.createElement('div');
       s.className = 'src';
       s.textContent = label;
       b.appendChild(s);
     }
+    var sp = null;
+    if (role === 'bot' && text) {
+      sp = document.createElement('button');
+      sp.type = 'button';
+      sp.className = 'spk';
+      sp.textContent = 'Listen';
+      sp.setAttribute('aria-label', 'Listen to this reply');
+      sp.addEventListener('click', function(){ widgetSpeak(text, sp); });
+      w.appendChild(sp);
+    }
+    m.appendChild(w);
     bodyEl.appendChild(m);
     bodyEl.scrollTop = bodyEl.scrollHeight;
+    return sp;
   }
 
   function drawChips(){
@@ -2574,7 +2658,10 @@ function absWidgetMain(CFG){
     add('user', text);
     input.value = '';
     var r = answer(text);
-    setTimeout(function(){ add('bot', r.text, r.label); }, 260);
+    setTimeout(function(){
+      var btn = add('bot', r.text, r.label);
+      if (CFG.tts && btn) widgetSpeak(r.text, btn);
+    }, 260);
   }
 
   form.addEventListener('submit', function(e){ e.preventDefault(); send(input.value); });
@@ -2582,6 +2669,7 @@ function absWidgetMain(CFG){
   if (closeBtn) closeBtn.addEventListener('click', function(){
     if (full) return;
     panel.classList.remove('open');
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
   });
 
   add('bot', CFG.welcome || 'Hi! How can I help you today?');
@@ -2598,6 +2686,7 @@ function widgetConfig(bot, extra){
     suggestions: (bot.suggestions || []).slice(0, 4),
     theme: { a: bot.theme.accent, a2: bot.theme.accent2, r: bot.theme.radius, bg: bot.theme.bg },
     knowledge: (bot.knowledge || []).map(function(s){ return { title: s.title, chunks: s.chunks }; }),
+    tts: !!bot.tts,
     learned: ((bot.learning && bot.learning.learned) || []).map(function(l){
       return { q: l.q, a: l.a, title: l.title, tokens: l.tokens };
     })

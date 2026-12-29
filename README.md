@@ -25,6 +25,10 @@ knowledge sources, conversations and learned answers are stored in the browser
   switches and sanitised custom CSS.
 - **Deploy** — download a widget `.js`, a standalone chat page, a demo page, or
   drag a bookmarklet onto any website.
+- **Listen** — a Listen button on every bot reply reads it aloud (speech
+  synthesis). Turn on *Read replies aloud* in the bot's Content tab to speak
+  every reply automatically. The same button ships in the widget, the chat
+  page and the bookmarklet.
 - **Voice & video** — microphone input and spoken replies with the browser's
   speech APIs; camera preview with permission.
 - **Dashboard, conversations, analytics, workflows, team, billing counters,
