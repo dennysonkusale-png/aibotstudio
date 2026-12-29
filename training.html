@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to train your bot — AI Bot Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#faf6ef; --paper-2:#f3ece0; --surface:#fffdf8; --surface-2:#f7f1e6;
+  --ink:#201a14; --ink-2:#5a5045; --ink-3:#8a7d6d;
+  --line:rgba(32,26,20,.14); --line-2:rgba(32,26,20,.08);
+  --accent:#c2410c; --accent-soft:#fbe6d9; --accent-ink:#fff;
+  --sage:#4d7c0f; --sage-soft:#e6f0d5;
+  --shadow:0 10px 30px rgba(60,40,20,.08);
+  --font-head:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#16120d; --paper-2:#1d1811; --surface:#1f1a13; --surface-2:#272016;
+    --ink:#f2ebdf; --ink-2:#c3b7a5; --ink-3:#8d8171;
+    --line:rgba(242,235,223,.16); --line-2:rgba(242,235,223,.09);
+    --accent:#f08a4b; --accent-soft:#3a2416; --accent-ink:#1a1209; --sage:#a3c463; --sage-soft:#26301a;
+    --shadow:0 10px 30px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 12% 6%, rgba(194,65,12,.06), transparent 42%), radial-gradient(circle at 88% 0%, rgba(77,124,15,.05), transparent 38%);}
+h1,h2,h3,h4{margin:0;font-family:var(--font-head);font-weight:400;line-height:1.1}
+p{margin:0}
+a{color:inherit}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+.topnav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-2)}
+.topnav__in{display:flex;align-items:center;gap:18px;padding:10px 22px;max-width:1060px;margin:0 auto;overflow-x:auto}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+.topnav a.lnk{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap;padding:4px 2px;border-bottom:1.5px solid transparent}
+.topnav a.lnk:hover{color:var(--accent);border-bottom-color:var(--accent)}
+header.hero{padding:64px 0 30px}
+.kicker{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(38px,6vw,64px);margin:12px 0 14px}
+h1 em{font-style:italic;color:var(--accent)}
+.lead{font-size:18px;color:var(--ink-2);max-width:38em}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pill{font-family:var(--font-mono);font-size:11.5px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);background:var(--surface)}
+section{padding:46px 0;border-top:1px solid var(--line-2)}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.sec-num{font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+.sec-head h2{font-size:clamp(26px,4vw,40px)}
+.sec-sub{color:var(--ink-2);max-width:54em;margin-bottom:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step .n{font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+.step h3{font-size:21px;margin:6px 0 6px}
+.step p{font-size:14px;color:var(--ink-2)}
+.bubble{border-radius:12px;padding:9px 13px;font-size:14px;margin:6px 0}
+.bubble.user{background:var(--accent);color:var(--accent-ink);margin-left:auto;max-width:80%;width:fit-content}
+.bubble.bot{background:var(--surface-2);border:1px solid var(--line-2);max-width:86%}
+.bubble.learned{border-color:var(--sage);background:var(--sage-soft)}
+.bubble small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);margin-top:4px}
+.bubble.learned small{color:var(--sage)}
+.do,.dont{border-radius:14px;padding:16px;border:1px solid var(--line);background:var(--surface)}
+.do{border-color:var(--sage)}
+.do h3{color:var(--sage)}
+.dont h3{color:var(--accent)}
+.do li,.dont li{font-size:14px;color:var(--ink-2);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line-2);vertical-align:top}
+th{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.q{font-weight:600;width:34%}
+td.cat{font-family:var(--font-mono);font-size:11px;color:var(--accent);white-space:nowrap;width:1%}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:15px}
+.checklist li:last-child{border-bottom:0}
+.checklist i{flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--accent);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--accent);margin-top:2px}
+footer{border-top:1px solid var(--line-2);padding:26px 0 46px;color:var(--ink-3);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:900px){ .g2,.g3,.g4{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<nav class="topnav"><div class="topnav__in">
+  <span class="brand"><i></i>AI Bot Studio · Training</span>
+  <a class="lnk" href="#meaning">What training means</a>
+  <a class="lnk" href="#loop">The loop</a>
+  <a class="lnk" href="#walk">Walkthrough</a>
+  <a class="lnk" href="#knowledge">Knowledge</a>
+  <a class="lnk" href="#samples">Samples</a>
+  <a class="lnk" href="#write">Write answers</a>
+  <a class="lnk" href="#check">Checklist</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="kicker">AI Bot Studio · training guide</span>
+  <h1>How to train <em>your bot</em></h1>
+  <p class="lead">A bot is only as good as what you feed it and what you teach it. This page shows the three
+    places training happens, a seven-step walkthrough on the demo bot, and fifty-five sample answers you can copy.</p>
+  <div class="meta">
+    <span class="pill">app: aibotstudio</span>
+    <span class="pill">no account · runs in the browser</span>
+    <span class="pill">~10 min read</span>
+  </div>
+  <div class="meta" style="margin-top:14px">
+    <a class="btn primary" href="./">Open the app</a>
+    <a class="btn" href="tutorial.html">The main tutorial</a>
+  </div>
+</div></header>
+
+<section id="meaning"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">01</span><h2>What training means here</h2></div>
+  <p class="sec-sub">There is no model to fine-tune. Training a bot in AI Bot Studio means giving it three things,
+    and the bot checks them in this order for every question.</p>
+  <div class="grid g3">
+    <div class="card"><span class="pill">checked first</span><h3 style="font-size:24px;margin-top:10px">Learned answers</h3>
+      <p class="small" style="color:var(--ink-2);font-size:14px;margin-top:6px">What you taught, what got a thumbs up,
+        and the sample answers you added. A learned answer beats everything else.</p></div>
+    <div class="card"><span class="pill">checked second</span><h3 style="font-size:24px;margin-top:10px">Knowledge sources</h3>
+      <p style="color:var(--ink-2);font-size:14px;margin-top:6px">Text, files, links and image text you added. The bot
+        finds the chunk whose words match the question and quotes it, with the source name.</p></div>
+    <div class="card"><span class="pill">then the rest</span><h3 style="font-size:24px;margin-top:10px">Intents and fallback</h3>
+      <p style="color:var(--ink-2);font-size:14px;margin-top:6px">Greetings, “who are you”, “talk to a human”. If none
+        of them fit, the bot says it does not know and the question goes to the queue.</p></div>
+  </div>
+  <p class="sec-sub" style="margin-top:16px">Answer order: <b>learned → sources → intents → fallback</b>. That is why a taught
+    answer always wins, and why a missing source always ends in the queue.</p>
+</div></section>
+
+<section id="loop"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">02</span><h2>The loop</h2></div>
+  <p class="sec-sub">Four moves, repeated. Each pass makes the bot answer one more thing correctly.</p>
+  <div class="grid g4">
+    <div class="step"><span class="n">Move 1</span><h3>Ask</h3><p>Type a real visitor question in the Live Editor preview — not a test phrase, the words a customer uses.</p></div>
+    <div class="step"><span class="n">Move 2</span><h3>Catch the miss</h3><p>No answer? The question lands in <b>Learning → Unanswered questions</b>, with a count of how often it was asked.</p></div>
+    <div class="step"><span class="n">Move 3</span><h3>Teach</h3><p>Write the answer and press <b>Teach this answer</b>. Or press thumbs-up on a good reply, or add a sample answer.</p></div>
+    <div class="step"><span class="n">Move 4</span><h3>Ask again</h3><p>The reply is your sentence, labelled <b>Taught by you</b>. Ask it a second time and it becomes a suggestion chip.</p></div>
+  </div>
+</div></section>
+
+<section id="walk"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Walkthrough: the Customer Support Bot</h2></div>
+  <p class="sec-sub">The demo bot ships with two knowledge sources and three sample answers. Follow along; it takes five minutes.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="step"><span class="n">Step 1</span><h3>Open the bot</h3>
+        <p>Dashboard → Customer Support Bot. Continuous learning is already on.</p></div>
+      <div class="step" style="margin-top:12px"><span class="n">Step 2</span><h3>Ask something it knows</h3>
+        <div class="bubble user">How long does delivery take?</div>
+        <div class="bubble bot">Standard delivery takes 3 to 5 working days across India.<small>Shipping &amp; Delivery Policy</small></div>
+        <p>Press the thumbs-up under the reply. It becomes a learned answer labelled <b>From feedback</b>.</p></div>
+      <div class="step" style="margin-top:12px"><span class="n">Step 3</span><h3>Ask something it does not know</h3>
+        <div class="bubble user">Do you have a store in Pune?</div>
+        <div class="bubble bot">I could not find that in my knowledge sources yet. Try rephrasing, or add a source in Knowledge Base.</div>
+        <p>Open the <b>Learning</b> tab — the question is in <b>Unanswered questions</b>, asked 1 time.</p></div>
+      <div class="step" style="margin-top:12px"><span class="n">Step 4</span><h3>Teach it</h3>
+        <p>Type in the box under the question: <b>We do not have a store in Pune yet. We deliver there in 3 to 5 days.</b>
+          Press <b>Teach this answer</b>.</p></div>
+    </div>
+    <div class="card">
+      <div class="step"><span class="n">Step 5</span><h3>Check that it learned</h3>
+        <div class="bubble user">Is there a store in Pune</div>
+        <div class="bubble bot learned">We do not have a store in Pune yet. We deliver there in 3 to 5 days.<small>Taught by you</small></div>
+        <p>“Is there” was not in the taught question — the rest matched, and learned answers are checked before sources.</p></div>
+      <div class="step" style="margin-top:12px"><span class="n">Step 6</span><h3>Add sample answers</h3>
+        <p>Still in the Learning tab: <b>Sample training answers</b> → choose a category → press <b>Add</b> on the
+          ones you want, or <b>Add all</b>. The demo bot already carries three samples:
+          tracking an order, changing the delivery address, and cash on delivery.</p>
+        <div class="bubble user">Do you accept cash on delivery?</div>
+        <div class="bubble bot learned">Yes, cash on delivery is available for orders up to Rs 5,000.<small>Sample answer</small></div></div>
+      <div class="step" style="margin-top:12px"><span class="n">Step 7</span><h3>Publish</h3>
+        <p>Press <b>Publish</b>. The published copy keeps everything you taught up to that moment.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="knowledge"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Give it a lot of knowledge</h2></div>
+  <p class="sec-sub">Knowledge Base → Add source. Four tabs, all of them work in the browser with no server.</p>
+  <div class="grid g2">
+    <div class="card"><h3 style="font-size:22px">Text</h3><p style="color:var(--ink-2);font-size:14px;margin-top:6px">Paste anything — a policy, a FAQ, a page from a book. One paragraph becomes one chunk.</p></div>
+    <div class="card"><h3 style="font-size:22px">File or book</h3><p style="color:var(--ink-2);font-size:14px;margin-top:6px">TXT, MD, CSV, JSON, HTML, <b>PDF</b> (text PDFs), <b>DOCX</b> and <b>EPUB</b> books. Pick several files at once — each becomes its own source. A scanned PDF has no text layer; the app tells you and you type the text instead.</p></div>
+    <div class="card"><h3 style="font-size:22px">Link</h3><p style="color:var(--ink-2);font-size:14px;margin-top:6px">Paste a page address. Only the article is kept — menus, headers, footers, ads, cookie bars and share buttons are dropped. You see the text, and how much was dropped, before you add it.</p></div>
+    <div class="card"><h3 style="font-size:22px">Image</h3><p style="color:var(--ink-2);font-size:14px;margin-top:6px">Pick a picture. Chrome on Android reads the text in it automatically; elsewhere you type what it says.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="font-size:22px">Write sources the bot can use</h3>
+    <ul style="margin:10px 0 0;padding-left:18px;color:var(--ink-2);font-size:14.5px">
+      <li>One topic per paragraph — a paragraph is a chunk, and a chunk is what gets quoted back.</li>
+      <li>Put the number and the unit in the same sentence: <i>Standard delivery takes 3 to 5 working days across India.</i></li>
+      <li>Use the visitor's words, not internal jargon.</li>
+      <li>Keep chunks short. A 30-word answer is quoted whole; a 300-word one gets cut at a sentence.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="samples"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Sample training answers</h2></div>
+  <p class="sec-sub">The same set lives in the app: <b>Learning → Sample training answers</b>, one category at a time.
+    Add the ones that fit your bot, then edit or forget them as you like. Fifty-five samples, eleven categories.</p>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>Category</th><th>Question</th><th>Answer</th></tr></thead>
+      <tbody>
+<tr><td class="cat">Customer support</td><td class="q">How do I track my order?</td><td>Open the Orders page, tap the order and you will see the live status and the courier name.</td></tr>
+<tr><td class="cat">Customer support</td><td class="q">Can I change my delivery address?</td><td>Yes — you can change the address within 2 hours of placing the order from the Orders page.</td></tr>
+<tr><td class="cat">Customer support</td><td class="q">Do you accept cash on delivery?</td><td>Yes, cash on delivery is available for orders up to Rs 5,000.</td></tr>
+<tr><td class="cat">Customer support</td><td class="q">My parcel arrived damaged. What now?</td><td>Share a photo of the parcel in the Returns section within 48 hours and we will send a replacement.</td></tr>
+<tr><td class="cat">Customer support</td><td class="q">How do I cancel an order?</td><td>You can cancel for free any time before the order is shipped, from the Orders page.</td></tr>
+<tr><td class="cat">Customer support</td><td class="q">Can I talk to a human?</td><td>Yes — say "agent" and I will pass this chat to the support team between 9 am and 6 pm.</td></tr>
+<tr><td class="cat">Education</td><td class="q">When is the science exam?</td><td>The science paper is on 12 March, from 10 am to 1 pm.</td></tr>
+<tr><td class="cat">Education</td><td class="q">What is photosynthesis?</td><td>Photosynthesis is how green plants use sunlight to turn carbon dioxide and water into food, releasing oxygen.</td></tr>
+<tr><td class="cat">Education</td><td class="q">How long should I study each day?</td><td>Two focused 45-minute blocks with a 10-minute break work well for most students.</td></tr>
+<tr><td class="cat">Education</td><td class="q">Give me a practice question on fractions.</td><td>What is 3/4 + 1/4? The denominators match, so add the top numbers: the answer is 1.</td></tr>
+<tr><td class="cat">Education</td><td class="q">I did not understand this topic.</td><td>No problem — tell me which part, and I will explain it with an example.</td></tr>
+<tr><td class="cat">E-commerce</td><td class="q">Do you have this in size L?</td><td>Yes, the cotton kurta set is available in sizes S to XXL.</td></tr>
+<tr><td class="cat">E-commerce</td><td class="q">Is there a discount on two shirts?</td><td>Yes — 20% off on orders above Rs 2,000.</td></tr>
+<tr><td class="cat">E-commerce</td><td class="q">How long will delivery take?</td><td>Standard delivery takes 3 to 5 working days across India.</td></tr>
+<tr><td class="cat">E-commerce</td><td class="q">Can I return a shirt?</td><td>Yes, within 7 days if it is unused and in the original packaging.</td></tr>
+<tr><td class="cat">E-commerce</td><td class="q">Do you ship to Mumbai?</td><td>Yes, we ship to every PIN code in India.</td></tr>
+<tr><td class="cat">Travel</td><td class="q">When is the best time to visit Hampi?</td><td>November to February — the weather is cool and the ruins are open from 6 am to 6 pm.</td></tr>
+<tr><td class="cat">Travel</td><td class="q">How many days do I need for Hampi?</td><td>Two full days to cover the main ruins comfortably.</td></tr>
+<tr><td class="cat">Travel</td><td class="q">What does a trip cost?</td><td>A mid-range trip costs about Rs 2,500 a day per person, including stay and food.</td></tr>
+<tr><td class="cat">Travel</td><td class="q">How do I get around?</td><td>Hire a bicycle or an auto — the sites are close to each other.</td></tr>
+<tr><td class="cat">Travel</td><td class="q">Is there a guide?</td><td>Local guides wait at the main gate and charge about Rs 800 for a half day.</td></tr>
+<tr><td class="cat">Health and wellness</td><td class="q">How much sleep do I need?</td><td>Most adults need 7 to 9 hours a night. This is general information — see a doctor for personal symptoms.</td></tr>
+<tr><td class="cat">Health and wellness</td><td class="q">How much water should I drink?</td><td>About 2 to 3 litres a day for most adults, and more in hot weather.</td></tr>
+<tr><td class="cat">Health and wellness</td><td class="q">I have had a fever for 3 days.</td><td>I cannot diagnose. Please see a doctor — a fever lasting more than 2 days should be checked.</td></tr>
+<tr><td class="cat">Health and wellness</td><td class="q">Tips for better sleep?</td><td>A fixed sleep time, no screens for 30 minutes before bed, and a dark room.</td></tr>
+<tr><td class="cat">Health and wellness</td><td class="q">Is walking good exercise?</td><td>Yes — a brisk 30-minute walk, five days a week, is a good start.</td></tr>
+<tr><td class="cat">HR</td><td class="q">How many leave days do I get?</td><td>18 days of paid leave a year, plus 10 public holidays.</td></tr>
+<tr><td class="cat">HR</td><td class="q">When is the payslip released?</td><td>On the 1st of every month.</td></tr>
+<tr><td class="cat">HR</td><td class="q">How do I apply for leave?</td><td>File the request at least 3 days in advance on the HR portal.</td></tr>
+<tr><td class="cat">HR</td><td class="q">Can I work from home?</td><td>Up to 2 days a week with your manager's approval.</td></tr>
+<tr><td class="cat">HR</td><td class="q">How do I claim travel expenses?</td><td>Upload the bills in the Expenses tab within 15 days of the trip.</td></tr>
+<tr><td class="cat">IT helpdesk</td><td class="q">How do I reset my password?</td><td>Open the self-service portal, choose Forgot password — the link expires in 15 minutes.</td></tr>
+<tr><td class="cat">IT helpdesk</td><td class="q">Wi-Fi is not working.</td><td>Restart the laptop and reconnect to the office network. If it still fails, raise a ticket.</td></tr>
+<tr><td class="cat">IT helpdesk</td><td class="q">How do I raise a ticket?</td><td>Email it-helpdesk@yourcompany.com with the exact error message.</td></tr>
+<tr><td class="cat">IT helpdesk</td><td class="q">My laptop is slow.</td><td>Close unused apps, restart and check the disk space. If it is still slow, raise a ticket.</td></tr>
+<tr><td class="cat">IT helpdesk</td><td class="q">Can I install software?</td><td>Only from the company catalogue — request other software through a ticket.</td></tr>
+<tr><td class="cat">Sales</td><td class="q">What does the starter plan cost?</td><td>Rs 999 a month for up to 3 bots.</td></tr>
+<tr><td class="cat">Sales</td><td class="q">Do you have a team plan?</td><td>Yes — Growth is Rs 2,999 a month with team seats for up to 15 bots.</td></tr>
+<tr><td class="cat">Sales</td><td class="q">Is there a free trial?</td><td>Yes, 14 days free and no card needed.</td></tr>
+<tr><td class="cat">Sales</td><td class="q">Can I book a demo?</td><td>Sure — share your email and a time, and the team will send an invite.</td></tr>
+<tr><td class="cat">Sales</td><td class="q">Do you offer SSO?</td><td>Yes, on the Enterprise plan with custom pricing.</td></tr>
+<tr><td class="cat">Developer</td><td class="q">How do I send a message to the API?</td><td>POST /v1/chat with JSON {bot_id, message}.</td></tr>
+<tr><td class="cat">Developer</td><td class="q">What is the rate limit?</td><td>60 requests per minute per key; a 429 response means you hit the limit.</td></tr>
+<tr><td class="cat">Developer</td><td class="q">How do I get a key?</td><td>Create one in Settings, under API keys.</td></tr>
+<tr><td class="cat">Developer</td><td class="q">Do you have a JS SDK?</td><td>Yes — load the widget script and call AIBotStudio.load({ botId }).</td></tr>
+<tr><td class="cat">Developer</td><td class="q">How do I read an error response?</td><td>Every error is JSON with an error field and an HTTP status code.</td></tr>
+<tr><td class="cat">Productivity</td><td class="q">Help me plan my day.</td><td>Give me your top three tasks and I will block time for each.</td></tr>
+<tr><td class="cat">Productivity</td><td class="q">I keep getting distracted.</td><td>Try 25-minute focus blocks and put the phone in another room.</td></tr>
+<tr><td class="cat">Productivity</td><td class="q">How do I prioritise?</td><td>Pick the one task that unblocks the others and do it first.</td></tr>
+<tr><td class="cat">Productivity</td><td class="q">How long should a break be?</td><td>5 minutes after each 25-minute block, and 20 minutes after four blocks.</td></tr>
+<tr><td class="cat">Productivity</td><td class="q">I have too many tasks.</td><td>Write all of them down, then pick three for today.</td></tr>
+<tr><td class="cat">General</td><td class="q">What can you help me with?</td><td>Ask me anything covered by my knowledge sources. If I do not know, I will say so.</td></tr>
+<tr><td class="cat">General</td><td class="q">Who are you?</td><td>I am an AI assistant for this website. I answer from the knowledge my owner gave me.</td></tr>
+<tr><td class="cat">General</td><td class="q">How do I contact a person?</td><td>Ask for a human agent and I will hand the chat over.</td></tr>
+<tr><td class="cat">General</td><td class="q">Where did you get this answer?</td><td>Each answer shows the source it came from under the message.</td></tr>
+
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<section id="write"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Write answers that work</h2></div>
+  <div class="grid g2">
+    <div class="do"><h3>Good</h3>
+      <ul style="margin:10px 0 0;padding-left:18px">
+        <li><b>One or two sentences, one fact.</b> “Standard delivery takes 3 to 5 working days across India.”</li>
+        <li><b>The question as it was asked.</b> Teach “Do you have a store in Pune?” rather than a paraphrase.</li>
+        <li><b>A number, a date, a price.</b> Anything the visitor can act on.</li>
+        <li><b>A real limit.</b> “We do not have a store in Pune yet” is a good answer.</li>
+      </ul></div>
+    <div class="dont"><h3>Weak</h3>
+      <ul style="margin:10px 0 0;padding-left:18px">
+        <li><b>“It depends on various factors.”</b> No fact to use.</li>
+        <li><b>A paragraph of policy.</b> Cut it to the sentence that answers the question.</li>
+        <li><b>A question nobody asks.</b> Training a question that never arrives does nothing.</li>
+        <li><b>A guess.</b> If you do not know the answer, say so and offer a human — do not invent one.</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section id="check"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Checklist before you publish</h2></div>
+  <div class="card">
+    <ul class="checklist">
+      <li><i>✓</i><span>Every question your visitors actually ask has a source or a learned answer.</span></li>
+      <li><i>✓</i><span>Ask five questions in the preview — a right answer, a rephrased one, a wrong one, a greeting and “talk to a human”.</span></li>
+      <li><i>✓</i><span>Unanswered questions is empty, or holds only things you chose to dismiss.</span></li>
+      <li><i>✓</i><span>The four counters in the Learning tab read the way you expect: inputs, answered from sources, learned answers, waiting.</span></li>
+      <li><i>✓</i><span>The suggestion chips are the questions you want at the top of the chat.</span></li>
+      <li><i>✓</i><span>You pressed Publish after the last change — the draft and the live copy are separate.</span></li>
+    </ul>
+  </div>
+  <p class="sec-sub" style="margin-top:18px">The app has the same guide built in: <b>Training Guide</b> in the sidebar.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <span>AI Bot Studio — Training guide · built 29 December 2026</span>
+  <span><a href="./">Open the app</a> · <a href="tutorial.html">Main tutorial</a> · <a href="tutorial.pdf">Tutorial PDF</a></span>
+</div></footer>
+</body>
+</html>

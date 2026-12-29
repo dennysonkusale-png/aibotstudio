@@ -275,7 +275,7 @@ pre.code{background:var(--surface-2);border:1px solid var(--line);border-radius:
    AI BOT STUDIO — single-file offline prototype
    No backend, no network calls. Everything is stored in this browser.
    ===================================================================== */
-var APP_VERSION = '0.5.1';
+var APP_VERSION = '0.6.0';
 var BUILD_STAMP = '27 Dec 2026';
 var LS_KEY = 'aibs_proto_v1';
 
@@ -529,6 +529,9 @@ function seedDemo(){
   addKnowledgeSource(bot, 'Returns & Refunds',
     'You can return most items within 7 days of delivery if they are unused and in the original packaging.\n\nRefunds are issued to the original payment method within 5 working days after the returned item passes inspection.\n\nGift cards and innerwear cannot be returned.',
     'text');
+  addLearnedQA(bot, 'How do I track my order?', 'Open the Orders page, tap the order and you will see the live status and the courier name.', 'Sample answer');
+  addLearnedQA(bot, 'Can I change my delivery address?', 'Yes — you can change the address within 2 hours of placing the order from the Orders page.', 'Sample answer');
+  addLearnedQA(bot, 'Do you accept cash on delivery?', 'Yes, cash on delivery is available for orders up to Rs 5,000.', 'Sample answer');
   bot.status = 'published';
   bot.publishedAt = Date.now();
   bot.published = JSON.parse(JSON.stringify(bot));
@@ -545,6 +548,7 @@ var NAV = [
   { id: 'studio', label: 'Live Editor', icon: 'edit' },
   { id: 'conversations', label: 'Conversations', icon: 'chat' },
   { id: 'knowledge', label: 'Knowledge Base', icon: 'book' },
+  { id: 'guide', label: 'Training Guide', icon: 'spark' },
   { id: 'models', label: 'AI Models', icon: 'cpu' },
   { id: 'voicevideo', label: 'Voice & Video', icon: 'mic' },
   { id: 'deploy', label: 'Add to Website', icon: 'globe' },
@@ -587,6 +591,7 @@ function render(){
     else if (page === 'studio') viewStudio(v, arg);
     else if (page === 'conversations') viewConversations(v, arg);
     else if (page === 'knowledge') viewKnowledge(v);
+    else if (page === 'guide') viewGuide(v);
     else if (page === 'models') viewModels(v);
     else if (page === 'voicevideo') viewVoiceVideo(v);
     else if (page === 'deploy') viewDeploy(v);
@@ -1512,6 +1517,8 @@ function panelLearning(bot){
       '<div class="stat" style="padding:10px"><div><b>' + learnedCount + '</b><small>Learned answers</small></div></div>' +
       '<div class="stat" style="padding:10px"><div><b>' + L.unanswered.length + '</b><small>Waiting for an answer</small></div></div>' +
     '</div>' +
+
+    sampleSetCardHTML(bot) +
 
     '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
       '<div class="card-head" style="margin-bottom:8px"><h3>Unanswered questions</h3><span class="tag ' + (L.unanswered.length ? 'warn' : 'ok') + '">' + L.unanswered.length + '</span></div>' +
@@ -3457,6 +3464,231 @@ function addSourceImage(){
   renderSourceModal();
   srcSetStatus('Added “' + title + '” — ' + s.chunks.length + ' chunks');
   toast('Image text added');
+}
+/* =====================================================================
+   TRAINING — sample answer sets + the in-app training guide
+   ===================================================================== */
+var SAMPLE_SETS = [
+  { id: 'support', label: 'Customer support', items: [
+    { q: 'How do I track my order?', a: 'Open the Orders page, tap the order and you will see the live status and the courier name.' },
+    { q: 'Can I change my delivery address?', a: 'Yes — you can change the address within 2 hours of placing the order from the Orders page.' },
+    { q: 'Do you accept cash on delivery?', a: 'Yes, cash on delivery is available for orders up to Rs 5,000.' },
+    { q: 'My parcel arrived damaged. What now?', a: 'Share a photo of the parcel in the Returns section within 48 hours and we will send a replacement.' },
+    { q: 'How do I cancel an order?', a: 'You can cancel for free any time before the order is shipped, from the Orders page.' },
+    { q: 'Can I talk to a human?', a: 'Yes — say "agent" and I will pass this chat to the support team between 9 am and 6 pm.' }
+  ]},
+  { id: 'education', label: 'Education', items: [
+    { q: 'When is the science exam?', a: 'The science paper is on 12 March, from 10 am to 1 pm.' },
+    { q: 'What is photosynthesis?', a: 'Photosynthesis is how green plants use sunlight to turn carbon dioxide and water into food, releasing oxygen.' },
+    { q: 'How long should I study each day?', a: 'Two focused 45-minute blocks with a 10-minute break work well for most students.' },
+    { q: 'Give me a practice question on fractions.', a: 'What is 3/4 + 1/4? The denominators match, so add the top numbers: the answer is 1.' },
+    { q: 'I did not understand this topic.', a: 'No problem — tell me which part, and I will explain it with an example.' }
+  ]},
+  { id: 'ecommerce', label: 'E-commerce', items: [
+    { q: 'Do you have this in size L?', a: 'Yes, the cotton kurta set is available in sizes S to XXL.' },
+    { q: 'Is there a discount on two shirts?', a: 'Yes — 20% off on orders above Rs 2,000.' },
+    { q: 'How long will delivery take?', a: 'Standard delivery takes 3 to 5 working days across India.' },
+    { q: 'Can I return a shirt?', a: 'Yes, within 7 days if it is unused and in the original packaging.' },
+    { q: 'Do you ship to Mumbai?', a: 'Yes, we ship to every PIN code in India.' }
+  ]},
+  { id: 'travel', label: 'Travel', items: [
+    { q: 'When is the best time to visit Hampi?', a: 'November to February — the weather is cool and the ruins are open from 6 am to 6 pm.' },
+    { q: 'How many days do I need for Hampi?', a: 'Two full days to cover the main ruins comfortably.' },
+    { q: 'What does a trip cost?', a: 'A mid-range trip costs about Rs 2,500 a day per person, including stay and food.' },
+    { q: 'How do I get around?', a: 'Hire a bicycle or an auto — the sites are close to each other.' },
+    { q: 'Is there a guide?', a: 'Local guides wait at the main gate and charge about Rs 800 for a half day.' }
+  ]},
+  { id: 'health', label: 'Health and wellness', items: [
+    { q: 'How much sleep do I need?', a: 'Most adults need 7 to 9 hours a night. This is general information — see a doctor for personal symptoms.' },
+    { q: 'How much water should I drink?', a: 'About 2 to 3 litres a day for most adults, and more in hot weather.' },
+    { q: 'I have had a fever for 3 days.', a: 'I cannot diagnose. Please see a doctor — a fever lasting more than 2 days should be checked.' },
+    { q: 'Tips for better sleep?', a: 'A fixed sleep time, no screens for 30 minutes before bed, and a dark room.' },
+    { q: 'Is walking good exercise?', a: 'Yes — a brisk 30-minute walk, five days a week, is a good start.' }
+  ]},
+  { id: 'hr', label: 'HR', items: [
+    { q: 'How many leave days do I get?', a: '18 days of paid leave a year, plus 10 public holidays.' },
+    { q: 'When is the payslip released?', a: 'On the 1st of every month.' },
+    { q: 'How do I apply for leave?', a: 'File the request at least 3 days in advance on the HR portal.' },
+    { q: 'Can I work from home?', a: 'Up to 2 days a week with your manager\'s approval.' },
+    { q: 'How do I claim travel expenses?', a: 'Upload the bills in the Expenses tab within 15 days of the trip.' }
+  ]},
+  { id: 'it', label: 'IT helpdesk', items: [
+    { q: 'How do I reset my password?', a: 'Open the self-service portal, choose Forgot password — the link expires in 15 minutes.' },
+    { q: 'Wi-Fi is not working.', a: 'Restart the laptop and reconnect to the office network. If it still fails, raise a ticket.' },
+    { q: 'How do I raise a ticket?', a: 'Email it-helpdesk@yourcompany.com with the exact error message.' },
+    { q: 'My laptop is slow.', a: 'Close unused apps, restart and check the disk space. If it is still slow, raise a ticket.' },
+    { q: 'Can I install software?', a: 'Only from the company catalogue — request other software through a ticket.' }
+  ]},
+  { id: 'sales', label: 'Sales', items: [
+    { q: 'What does the starter plan cost?', a: 'Rs 999 a month for up to 3 bots.' },
+    { q: 'Do you have a team plan?', a: 'Yes — Growth is Rs 2,999 a month with team seats for up to 15 bots.' },
+    { q: 'Is there a free trial?', a: 'Yes, 14 days free and no card needed.' },
+    { q: 'Can I book a demo?', a: 'Sure — share your email and a time, and the team will send an invite.' },
+    { q: 'Do you offer SSO?', a: 'Yes, on the Enterprise plan with custom pricing.' }
+  ]},
+  { id: 'developer', label: 'Developer', items: [
+    { q: 'How do I send a message to the API?', a: 'POST /v1/chat with JSON {bot_id, message}.' },
+    { q: 'What is the rate limit?', a: '60 requests per minute per key; a 429 response means you hit the limit.' },
+    { q: 'How do I get a key?', a: 'Create one in Settings, under API keys.' },
+    { q: 'Do you have a JS SDK?', a: 'Yes — load the widget script and call AIBotStudio.load({ botId }).' },
+    { q: 'How do I read an error response?', a: 'Every error is JSON with an error field and an HTTP status code.' }
+  ]},
+  { id: 'productivity', label: 'Productivity', items: [
+    { q: 'Help me plan my day.', a: 'Give me your top three tasks and I will block time for each.' },
+    { q: 'I keep getting distracted.', a: 'Try 25-minute focus blocks and put the phone in another room.' },
+    { q: 'How do I prioritise?', a: 'Pick the one task that unblocks the others and do it first.' },
+    { q: 'How long should a break be?', a: '5 minutes after each 25-minute block, and 20 minutes after four blocks.' },
+    { q: 'I have too many tasks.', a: 'Write all of them down, then pick three for today.' }
+  ]},
+  { id: 'general', label: 'General', items: [
+    { q: 'What can you help me with?', a: 'Ask me anything covered by my knowledge sources. If I do not know, I will say so.' },
+    { q: 'Who are you?', a: 'I am an AI assistant for this website. I answer from the knowledge my owner gave me.' },
+    { q: 'How do I contact a person?', a: 'Ask for a human agent and I will hand the chat over.' },
+    { q: 'Where did you get this answer?', a: 'Each answer shows the source it came from under the message.' }
+  ]}
+];
+
+function sampleSetFor(bot){
+  var text = ((bot && bot.name) || '') + ' ' + ((bot && bot.description) || '') + ' ' + ((bot && bot.instructions) || '');
+  var t = text.toLowerCase();
+  var map = [
+    ['hr', /hr |leave|payroll|employee|onboard|recruit/],
+    ['it', /helpdesk|password|wifi|wi-fi|laptop|it support|ticket/],
+    ['travel', /travel|trip|hotel|flight|visit|tour|destination/],
+    ['health', /health|doctor|wellness|fitness|diet|sleep/],
+    ['education', /teach|tutor|student|exam|school|learn|study/],
+    ['sales', /sales|pricing|lead|demo|plan/],
+    ['developer', /developer|api|code|bug|software/],
+    ['productivity', /productiv|focus|task|plan my day/],
+    ['support', /support|refund|order|delivery|shipping|return/],
+    ['ecommerce', /shop|product|store|cart|ecommerce|sell|size/]
+  ];
+  for (var i = 0; i < map.length; i++) if (map[i][1].test(t)) return map[i][0];
+  return 'general';
+}
+
+var sampleSetId = null;
+
+function currentSampleSet(bot){
+  if (!sampleSetId || !SAMPLE_SETS.some(function(s){ return s.id === sampleSetId; })) sampleSetId = sampleSetFor(bot);
+  return SAMPLE_SETS.filter(function(s){ return s.id === sampleSetId; })[0] || SAMPLE_SETS[SAMPLE_SETS.length - 1];
+}
+
+function setSampleSet(id){ sampleSetId = id; renderStudioAll(); }
+
+function addOneSample(idx){
+  var bot = Studio.bot();
+  var set = currentSampleSet(bot);
+  var item = set.items[idx];
+  if (!item) return;
+  var ok = addLearnedQA(bot, item.q, item.a, 'Sample answer');
+  save();
+  renderStudioAll();
+  toast(ok ? 'Sample added — the bot answers this now' : 'That sample is already in the bot');
+}
+
+function addAllSamples(){
+  var bot = Studio.bot();
+  var set = currentSampleSet(bot);
+  var added = 0;
+  set.items.forEach(function(it){ if (addLearnedQA(bot, it.q, it.a, 'Sample answer')) added++; });
+  save();
+  renderStudioAll();
+  toast(added ? 'Added ' + added + ' sample answer' + (added === 1 ? '' : 's') : 'These samples are already in the bot');
+}
+
+function sampleSetCardHTML(bot){
+  var set = currentSampleSet(bot);
+  var have = {};
+  (bot.learning.learned || []).forEach(function(l){ have[String(l.q).toLowerCase().trim()] = 1; });
+  return '<div class="card" style="background:var(--surface-2);padding:10px 12px">' +
+    '<div class="card-head" style="margin-bottom:8px"><h3>Sample training answers</h3><span class="tag">' + set.items.length + '</span></div>' +
+    '<label class="fld" style="margin-bottom:8px">Category' +
+      '<select onchange="setSampleSet(this.value)">' +
+        SAMPLE_SETS.map(function(s){ return '<option value="' + s.id + '"' + (s.id === set.id ? ' selected' : '') + '>' + esc(s.label) + '</option>'; }).join('') +
+      '</select></label>' +
+    '<div class="list">' + set.items.map(function(it, i){
+      var has = !!have[String(it.q).toLowerCase().trim()];
+      return '<div class="list-row"><div class="grow"><b>' + esc(it.q) + '</b><small>' + esc(it.a) + '</small></div>' +
+        (has ? '<span class="tag ok">Added</span>' : '<button class="btn sm" onclick="addOneSample(' + i + ')">Add</button>') + '</div>';
+    }).join('') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm primary" onclick="addAllSamples()">Add all ' + set.items.length + ' samples</button>' +
+      '<button class="btn sm" onclick="go(\'guide\')">Training guide</button></div>' +
+    '<p class="small muted" style="margin-top:6px">These are ready-made answers for common questions. Add them and the bot uses them before searching its sources — edit or forget any of them below.</p>' +
+  '</div>';
+}
+
+/* =====================================================================
+   IN-APP TRAINING GUIDE
+   ===================================================================== */
+function guideOpenLearning(){
+  var bot = state.bots[0];
+  if (!bot) { go('create'); return; }
+  go('studio/' + bot.id);
+  setTimeout(function(){ setStudioTab('learning'); }, 120);
+}
+
+function viewGuide(v){
+  var bot = state.bots[0];
+  var steps = [
+    { n: '1', t: 'Give it knowledge', d: 'Open Knowledge Base → Add source. Paste text, load files (TXT, MD, CSV, JSON, HTML, PDF, DOCX, EPUB), read a link (only the article is kept) or add the text from an image. Each source is split into chunks the bot can quote, and every answer shows its source.' },
+    { n: '2', t: 'Ask it things', d: 'In the Live Editor preview, ask questions the way a real visitor would. A good reply means the wording of your source matches the question — if it misses, rewrite the source in the visitor\'s words.' },
+    { n: '3', t: 'Press thumbs up or down', d: 'Thumbs up saves that question and answer as a learned answer (labelled “From feedback”). Thumbs down sends the question to the unanswered queue.' },
+    { n: '4', t: 'Teach what it missed', d: 'Learning tab → Unanswered questions. Write the answer in one or two sentences and press Teach this answer. Ask the question again — the reply is the answer you wrote, labelled “Taught by you”.' },
+    { n: '5', t: 'Add sample answers', d: 'Learning tab → Sample training answers. Pick a category and press Add for the questions you want, or Add all. They are learned answers too — you can edit or forget any of them.' },
+    { n: '6', t: 'Let it suggest', d: 'A question asked twice or more becomes a suggestion chip above the composer. Remove chips you do not want in the Learning tab.' },
+    { n: '7', t: 'Publish', d: 'Press Publish. Draft and live are separate: the published copy keeps what you taught at the moment you pressed Publish.' }
+  ];
+
+  v.innerHTML =
+    '<div class="page-head"><div><h1>Training Guide</h1>' +
+      '<p>How to train a bot: give it knowledge, answer its gaps, and check what it learned.</p></div>' +
+      '<div class="row wrap"><button class="btn primary" onclick="guideOpenLearning()">' + icon('spark', 15) + ' Open the Learning tab</button>' +
+      '<a class="btn" href="training.html" target="_blank">Training page</a>' +
+      '<a class="btn" href="tutorial.html" target="_blank">Full tutorial</a></div></div>' +
+
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-head"><h2>The loop in one line</h2><span class="tag info">Answer order: learned → sources → intents → fallback</span></div>' +
+      '<div class="grid g-auto">' +
+        ['Ask a question in the preview', 'No answer? The question goes to the queue', 'Teach the answer (or add a sample)', 'Ask again — the bot remembers'].map(function(t, i){
+          return '<div class="card" style="padding:12px;background:var(--surface-2)"><span class="tag info">' + (i + 1) + '</span><p style="margin-top:8px;font-size:13px">' + esc(t) + '</p></div>';
+        }).join('') +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-head"><h2>Seven steps</h2></div>' +
+      '<div class="list">' + steps.map(function(s){
+        return '<div class="list-row" style="align-items:flex-start"><span class="tag info">' + s.n + '</span>' +
+          '<div class="grow" style="white-space:normal"><b style="white-space:normal">' + esc(s.t) + '</b>' +
+          '<small style="white-space:normal;display:block;margin-top:2px">' + esc(s.d) + '</small></div></div>';
+      }).join('') + '</div>' +
+    '</div>' +
+
+    '<div class="grid g2" style="margin-bottom:14px">' +
+      '<div class="card"><div class="card-head"><h2>Worked example</h2><span class="tag">Customer Support Bot</span></div>' +
+        '<div class="list">' +
+          '<div class="list-row"><div class="grow"><b>Ask: “Do you have a store in Pune?”</b><small>“I could not find that in my knowledge sources yet.” → the question is queued.</small></div></div>' +
+          '<div class="list-row"><div class="grow"><b>Teach: “We do not have a store in Pune yet. We deliver there in 3 to 5 days.”</b><small>Learning tab → Unanswered → Teach this answer.</small></div></div>' +
+          '<div class="list-row"><div class="grow"><b>Ask: “Is there a store in Pune”</b><small>The reply is the sentence you wrote, labelled Taught by you.</small></div></div>' +
+        '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Write answers that work</h2></div>' +
+        '<div class="list">' +
+          '<div class="list-row"><div class="grow"><b>Good: “Standard delivery takes 3 to 5 working days across India.”</b><small>Short, one fact, the words a visitor types.</small></div></div>' +
+          '<div class="list-row"><div class="grow"><b>Weak: “Delivery depends on various factors…”</b><small>No number, no promise — the bot cannot use it.</small></div></div>' +
+          '<div class="list-row"><div class="grow"><b>Good: teach the question that was asked</b><small>“Do you have a store in Pune?” beats a paraphrase.</small></div></div>' +
+        '</div></div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="card-head"><h2>What the bot keeps</h2></div>' +
+      '<div class="grid g3">' +
+        '<div><h3>' + icon('book', 14) + ' Sources</h3><p class="small muted" style="margin-top:6px">Chunks of your text, files, links and image text. Answers quote them and show the source name.</p></div>' +
+        '<div><h3>' + icon('spark', 14) + ' Learned answers</h3><p class="small muted" style="margin-top:6px">What you taught, what got a thumbs up, and sample answers. Used before sources.</p></div>' +
+        '<div><h3>' + icon('chat', 14) + ' Suggestion chips</h3><p class="small muted" style="margin-top:6px">Questions asked twice or more, shown above the composer.</p></div>' +
+      '</div>' +
+      (bot ? '<div class="row" style="margin-top:12px"><button class="btn sm primary" onclick="guideOpenLearning()">Open the Learning tab of ' + esc(bot.name) + '</button></div>' : '') +
+    '</div>';
 }
 /* =====================================================================
    INIT

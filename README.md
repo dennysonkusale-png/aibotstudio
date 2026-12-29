@@ -5,6 +5,7 @@ Create a bot, give it knowledge, train it from real questions, put it on a websi
 **Live app:** https://dennysonkusale-png.github.io/aibotstudio/
 **Android APK:** https://github.com/dennysonkusale-png/aibotstudio/releases/latest
 **Tutorial:** [tutorial.html](tutorial.html) · [tutorial.pdf](tutorial.pdf)
+**Training guide:** [training.html](training.html) — how to train a bot, with 55 sample answers
 
 Everything runs in one HTML file — no server, no account, no network. Bots,
 knowledge sources, conversations and learned answers are stored in the browser
@@ -27,6 +28,10 @@ knowledge sources, conversations and learned answers are stored in the browser
   alias for its source, a missed question goes to the unanswered queue, a
   thumbs-up or a taught answer becomes a learned answer used before the sources,
   and a question asked twice becomes a suggestion chip.
+- **Sample training answers** — 55 ready-made answers in 11 categories, one click
+  each (Learning → Sample training answers); the demo bot ships with three.
+- **Training Guide** — a built-in seven-step guide in the sidebar, plus
+  [training.html](training.html) on the web.
 - **Appearance studio** — theme presets, colours, font size, radius, component
   switches and sanitised custom CSS.
 - **Deploy** — download a widget `.js`, a standalone chat page, a demo page, or
